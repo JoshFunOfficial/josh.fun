@@ -3,7 +3,15 @@ import json, base64, io, os
 from PIL import Image
 R=os.path.dirname(os.path.abspath(__file__))
 s=open(f'{R}/src/hub.html').read()
-ids=['beat-block','lantern-lane','deepdown','koi-pond','kapow-city']
+ids=['beat-block','lantern-lane','deepdown','koi-pond','kapow-city','sodium']
+# Sodium is assembled from src/sodium: the HTML shell, three.js and the game modules
+SOD=['core','world','weapons','actors','sim','player','net','hud','main']
+sod_js='\n'.join(open(f'{R}/src/sodium/{m}.js').read() for m in SOD)
+three=open(f'{R}/src/vendor/three.min.js').read()
+for part in (sod_js,three): assert '</script' not in part
+shell=open(f'{R}/src/sodium/shell.html').read()
+assert '/*THREE*/' in shell and '/*GAME*/' in shell
+open(f'{R}/games/sodium.html','w').write(shell.replace('/*THREE*/',three).replace('/*GAME*/',"'use strict';\n"+sod_js))
 games={i:open(f'{R}/games/{i}.html').read() for i in ids}
 covers={}
 for i in ids:

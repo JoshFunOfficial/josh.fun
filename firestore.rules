@@ -8,6 +8,8 @@ rules_version = '2';
 //   users/{uid}                    { name, nameLower, scores, created, updated }
 //   users/{uid}/friends/{friendUid} { name, since }
 //   requests/{fromUid_toUid}       { from, to, fromName, toName, created }
+//   lobbies/{CODE}                 Sodium match lobbies (host, settings, player count)
+//   lobbies/{CODE}/joins/{uid}     a player's connection offer and the host's answer
 
 service cloud.firestore {
   match /databases/{db}/documents {
@@ -18,10 +20,11 @@ service cloud.firestore {
     function intIn(s, k, max) { return !(k in s) || (s[k] is int && s[k] >= 0 && s[k] <= max); }
     function validScores(s) {
       return s is map
-        && s.keys().hasOnly(['bb1', 'bb2', 'bb3', 'll', 'dd', 'koi', 'kc'])
+        && s.keys().hasOnly(['bb1', 'bb2', 'bb3', 'll', 'dd', 'koi', 'kc', 'sod'])
         && intIn(s, 'bb1', 100) && intIn(s, 'bb2', 100) && intIn(s, 'bb3', 100)
         && intIn(s, 'll', 100000000) && intIn(s, 'dd', 100000)
-        && intIn(s, 'koi', 1000000) && intIn(s, 'kc', 1000000000);
+        && intIn(s, 'koi', 1000000) && intIn(s, 'kc', 1000000000)
+        && intIn(s, 'sod', 100000);
     }
     function userPath(uid) { return /databases/$(db)/documents/users/$(uid); }
     function namePath(n) { return /databases/$(db)/documents/usernames/$(n); }
@@ -66,6 +69,43 @@ service cloud.firestore {
               || (me() == fid && exists(reqPath(uid + '_' + fid))));
         allow update: if false;
         allow delete: if signedIn() && (me() == uid || me() == fid);
+      }
+    }
+
+    // Sodium lobbies. Anyone signed in can open one with a 5 character code. Public ones can be
+    // listed; private ones can only be opened by someone who knows the code.
+    function lobbyPath(code) { return /databases/$(db)/documents/lobbies/$(code); }
+    function validLobby(d) {
+      return d.keys().hasOnly(['host', 'hostName', 'name', 'mode', 'size', 'pub', 'bots', 'n', 'max', 'state', 'updated', 'created'])
+        && d.host == me() && d.hostName is string && d.hostName.size() <= 20
+        && d.name is string && d.name.size() <= 40
+        && d.mode in ['tdm', 'hp', 'ffa'] && d.size is int && d.size >= 1 && d.size <= 12
+        && d.pub is bool && d.bots is bool
+        && d.n is int && d.n >= 0 && d.n <= 12 && d.max is int && d.max >= 2 && d.max <= 12
+        && d.state in ['lobby', 'play'] && d.updated == request.time;
+    }
+    match /lobbies/{code} {
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.pub == true;
+      allow create: if signedIn() && code.matches('^[A-Z2-9]{5}$') && validLobby(request.resource.data)
+        && request.resource.data.created == request.time;
+      allow update: if signedIn() && resource.data.host == me() && validLobby(request.resource.data)
+        && request.resource.data.created == resource.data.created;
+      allow delete: if signedIn() && resource.data.host == me();
+
+      match /joins/{uid} {
+        function isHost() { return get(lobbyPath(code)).data.host == me(); }
+        allow get: if signedIn() && (uid == me() || isHost());
+        allow list: if signedIn() && isHost();
+        allow create: if signedIn() && uid == me() && exists(lobbyPath(code))
+          && request.resource.data.keys().hasOnly(['name', 'offer', 'created'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 20
+          && request.resource.data.offer is string && request.resource.data.offer.size() < 20000
+          && request.resource.data.created == request.time;
+        allow update: if signedIn() && isHost()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer'])
+          && request.resource.data.answer is string && request.resource.data.answer.size() < 20000;
+        allow delete: if signedIn() && (uid == me() || isHost());
       }
     }
 

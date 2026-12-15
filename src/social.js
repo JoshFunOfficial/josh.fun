@@ -8,6 +8,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const num = n => Number(n || 0).toLocaleString();
 const MET = [
   {k:'ll',  game:'lantern-lane', g:'Lantern Lane', s:'Best run',    f:num},
+  {k:'sod', game:'sodium',       g:'Sodium',       s:'Best match',  f:num},
   {k:'kc',  game:'kapow-city',   g:'Kapow City',   s:'Best score',  f:num},
   {k:'bb1', game:'beat-block',   g:'Beat Block',   s:'Line',        f:v => (v||0) + '%'},
   {k:'bb2', game:'beat-block',   g:'Beat Block',   s:'Circle',      f:v => (v||0) + '%'},
@@ -15,8 +16,8 @@ const MET = [
   {k:'dd',  game:'deepdown',     g:'Deepdown',     s:'Deepest dig', f:v => num(v) + ' m'},
   {k:'koi', game:'koi-pond',     g:'Koi Pond',     s:'Koi raised',  f:v => num(v) + ' koi'}
 ];
-const CARD = {'lantern-lane':'ll','kapow-city':'kc','beat-block':'bb1','deepdown':'dd','koi-pond':'koi'};
-const MAX = {bb1:100,bb2:100,bb3:100,ll:1e8,dd:1e5,koi:1e6,kc:1e9};
+const CARD = {'sodium':'sod','lantern-lane':'ll','kapow-city':'kc','beat-block':'bb1','deepdown':'dd','koi-pond':'koi'};
+const MAX = {sod:1e5,bb1:100,bb2:100,bb3:100,ll:1e8,dd:1e5,koi:1e6,kc:1e9};
 const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (()=>{try{return localStorage.getItem('jf-emu')==='1'}catch(e){return false}})();
 
 let A, F, auth, db, user = null, prof = undefined, friends = [], fp = {}, inReq = [], outReq = [], unsub = [];
@@ -28,7 +29,7 @@ function get(k){ try { return localStorage.getItem(k) } catch(e){ return null } 
 function localScores(){
   const s = {}, put = (k, v) => { v = Math.floor(Number(v) || 0); if (v > 0) s[k] = Math.min(MAX[k], v) };
   try { const b = JSON.parse(get('bb-best')); if (Array.isArray(b)) { put('bb1', b[0]); put('bb2', b[1]); put('bb3', b[2]) } } catch(e){}
-  put('ll', get('ll-best')); put('kc', get('kc-best'));
+  put('ll', get('ll-best')); put('kc', get('kc-best')); put('sod', get('sod-best'));
   try { const d = JSON.parse(get('dd-save')); const best = Math.max(Number(get('jf-dd-best')) || 0, d?.max || 0, d?.depth || 0); if (best) { try { localStorage.setItem('jf-dd-best', best) } catch(e){} put('dd', best) } } catch(e){}
   try { const k = JSON.parse(get('koi-save')); if (k?.f) put('koi', Object.values(k.f).reduce((a, b) => a + (Number(b) || 0), 0)) } catch(e){}
   return s;
@@ -54,6 +55,25 @@ async function boot(){
       window.__jfSignIn = (sub, email) => A.signInWithCredential(auth, A.GoogleAuthProvider.credential(JSON.stringify({sub, email, email_verified: true})));
     }
     A.onAuthStateChanged(auth, onUser);
+    // bridge for games (same origin iframes): Sodium uses this for online lobbies
+    // Games run in same-origin frames. Objects made in a frame are not "plain objects" to Firestore here,
+    // so games pass JSON strings and all Firestore calls happen in this window.
+    const L = c => F.doc(db, 'lobbies', c), J = (c, u) => F.doc(db, 'lobbies', c, 'joins', u), P = j => JSON.parse(j);
+    window.jfNet = {
+      get uid(){ return user?.uid || null }, get name(){ return prof?.name || null }, get friends(){ return friends.map(f => f.uid) },
+      ask(){ if (user && !prof) askName(); else if (!user) signIn() },
+      async lobbyExists(c){ return (await F.getDoc(L(c))).exists() },
+      async lobbyGet(c){ const d = await F.getDoc(L(c)); return d.exists() ? JSON.stringify(d.data()) : null },
+      lobbyCreate(c, j){ return F.setDoc(L(c), {...P(j), updated: F.serverTimestamp(), created: F.serverTimestamp()}) },
+      lobbyUpdate(c, j){ return F.updateDoc(L(c), {...P(j), updated: F.serverTimestamp()}) },
+      lobbyDelete(c){ return F.deleteDoc(L(c)) },
+      async lobbyList(){ const s = await F.getDocs(F.query(F.collection(db, 'lobbies'), F.where('pub', '==', true), F.limit(40))); return JSON.stringify(s.docs.map(d => { const x = d.data(); return {...x, code: d.id, updated: x.updated ? x.updated.toMillis() : 0, created: 0} })) },
+      onJoins(c, cb, err){ return F.onSnapshot(F.collection(db, 'lobbies', c, 'joins'), s => cb(JSON.stringify(s.docChanges().map(ch => ({type: ch.type, id: ch.doc.id, name: ch.doc.data().name, offer: ch.doc.data().offer, answer: ch.doc.data().answer || null})))), err) },
+      answer(c, u, sdp){ return F.updateDoc(J(c, u), {answer: sdp}) },
+      async join(c, u, name, offer){ try { await F.deleteDoc(J(c, u)) } catch(e){} return F.setDoc(J(c, u), {name, offer, created: F.serverTimestamp()}) },
+      onJoin(c, u, cb, err){ return F.onSnapshot(J(c, u), s => cb(s.exists() ? (s.data().answer || null) : null), err) },
+      dropJoin(c, u){ return F.deleteDoc(J(c, u)) }
+    };
   } catch(e) {
     console.warn(e);
     const msg = () => toast('Accounts could not load here. Open josh.fun in your browser to sign in.');
