@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kapow City</title>
-<meta name="claude:search" content="Kapow City is a top-down arena shooter drawn like a comic book, with halftone dots, ink outlines and POW bursts. You move with WASD or a touch stick, aim with the mouse, blast waves of goons on a rooftop, pick a power-up after every wave and face an ink-blob boss every fifth wave. Similar to twin-stick shooters and wave survival games.">
+<meta name="claude:search" content="Kapow City is a top-down arena shooter drawn like a comic book, with halftone dots, ink outlines and POW bursts. You move with WASD or a touch stick, shoot in eight directions with the arrow keys, blast waves of goons on a rooftop, pick a power-up after every wave and face an ink-blob boss every fifth wave. Similar to twin-stick shooters and wave survival games.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#141414;--pap:#fffaf0;--yel:#ffe14d;--red:#ff3b30;--blu:#2563eb;--cy:#8fd3e8}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--pap);color:var(--ink);font-family:'Comic Neue',system-ui,sans-serif;font-weight:700;user-select:none;-webkit-user-select:none}
-canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:crosshair}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:4px solid var(--blu);outline-offset:3px}
 .bang{font-family:'Bangers',system-ui,sans-serif;font-weight:400;letter-spacing:.02em}
@@ -44,7 +44,7 @@ h2.bang{font-size:clamp(48px,9vw,90px);margin:0;line-height:.9;color:var(--red);
 <h1 class="logo bang">Kapow City</h1>
 <p class="cap">Meanwhile, the city's rooftops are crawling with goons. Somebody in a cape has to do something about it.</p>
 <button class="go" id="start">Suit up</button>
-<p class="keys">WASD or arrows to move. Aim with the mouse, you fire automatically (F toggles). Space or Shift to dash. On a phone: drag on the left to move, tap the dash button, aiming is automatic.</p>
+<p class="keys">WASD to move, arrow keys to shoot (hold two for diagonals). Space or Shift to dash. On a phone: drag on the left to move, tap the dash button, aiming is automatic.</p>
 <p class="keys" id="bst"></p>
 </div></section>
 <section class="ov" id="pick" hidden><div><h2 class="bang" id="pt">Wave cleared!</h2><p class="cap">Pick a power before the next wave hits. Keys 1, 2 and 3 work too.</p><div id="cards"></div></div></section>
@@ -140,7 +140,7 @@ function update(dt){
  spawnT-=dt;if(queue.length&&spawnT<=0){spawn(queue.shift());spawnT=Math.max(.35,1.1-wave*.05)}
  for(const t of tele){t.t-=dt;if(t.t<=0)mkEnemy(t.type,t.x,t.y)}tele=tele.filter(t=>t.t>0);
  // player
- let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+ let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0),my=(keys.KeyS?1:0)-(keys.KeyW?1:0);
  if(joy&&joy.on){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy);if(d>8){mx=dx/Math.max(d,60);my=dy/Math.max(d,60)}}
  const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
  P.dcd-=dt;P.inv-=dt;
@@ -151,9 +151,14 @@ function update(dt){
  // aim
  let tgt=null;
  if(touch){let bd=1e9;for(const e of en){const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;tgt=e}}if(tgt)P.aim=Math.atan2(tgt.y-P.y,tgt.x-P.x)}
- else P.aim=Math.atan2(mouse.y-AY-P.y,mouse.x-AX-P.x);
+ let shoot=false;
+ if(!touch){const ax=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),ay=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
+  if(ax||ay){shoot=true;const a=Math.atan2(ay,ax);let best=.2,near=null;
+   // light aim assist: nudge toward an enemy close to the chosen direction
+   for(const e of en){const ea=Math.atan2(e.y-P.y,e.x-P.x);let d=Math.abs(ea-a);if(d>Math.PI)d=6.283-d;if(d<best){best=d;near=e}}
+   P.aim=near?Math.atan2(near.y-P.y,near.x-P.x):a}}
  P.cd-=dt;rapid-=dt;
- const firing=touch?!!tgt:(auto||mouse.down);
+ const firing=touch?!!tgt:shoot;
  if(firing&&P.cd<=0){const n=st.shots;for(let k=0;k<n;k++){const a=P.aim+(k-(n-1)/2)*.13,sp=760*SC;bl.push({x:P.x+Math.cos(a)*P.r,y:P.y+Math.sin(a)*P.r,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:5*SC*st.size,p:st.pierce,b:st.bounce,hit:[],l:1.4})}P.cd=1/(st.rate*(rapid>0?2:1));tone(900,.05,'square',.04,500)}
  // bullets
  for(const b of bl){b.x+=b.vx*dt;b.y+=b.vy*dt;b.l-=dt;
@@ -248,7 +253,7 @@ function draw(){
   for(let i=0;i<P.max;i++)heart(AW-30-i*34*SC,AH-30*SC,1.5*SC,i<P.hp);
   g.textAlign='right';g.textBaseline='top';g.font=`${42*SC}px Bangers, Impact`;g.lineWidth=6;g.strokeStyle=C.ink;g.strokeText(score.toLocaleString(),AW-18,cap?70*SC:16);g.fillStyle=C.yel;g.fillText(score.toLocaleString(),AW-18,cap?70*SC:16);
   g.font=`${20*SC}px Bangers`;g.fillStyle=C.ink;g.fillText(`Wave ${wave}`+(combo>1?`   x${combo} combo`:''),AW-18,(cap?70:16)*1+46*SC);
-  if(!touch){g.textAlign='left';g.textBaseline='bottom';g.font=`700 ${13}px "Comic Neue"`;g.fillStyle=C.ink;g.fillText(`Auto-fire ${auto?'on':'off'} (F)`+(P.dcd>0?'':'   Dash ready (Space)'),16,AH-12)}
+  if(!touch){g.textAlign='left';g.textBaseline='bottom';g.font=`700 ${13}px "Comic Neue"`;g.fillStyle=C.ink;g.fillText('Arrows to shoot'+(P.dcd>0?'':'   Dash ready (Space)'),16,AH-12)}
  }
  if(joy&&joy.on){g.strokeStyle=C.ink;g.lineWidth=3;g.beginPath();g.arc(joy.ox-AX,joy.oy-AY,60,0,7);g.stroke();g.fillStyle=C.yel;g.beginPath();const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.min(60,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);g.arc(joy.ox-AX+Math.cos(a)*d,joy.oy-AY+Math.sin(a)*d,24,0,7);g.fill();g.stroke()}
  g.restore();g.restore();
@@ -266,7 +271,7 @@ function begin(){audio();$('#title').hidden=true;$('#over').hidden=true;S='play'
 $('#start').onclick=begin;$('#again').onclick=begin;
 function dash(){if(S!=='play'||P.dcd>0)return;let a=Math.hypot(P.vx,P.vy)>1?Math.atan2(P.vy,P.vx):P.aim;P.vx=Math.cos(a)*900*SC;P.vy=Math.sin(a)*900*SC;P.dash=.16;P.dcd=st.dcd;tone(400,.15,'sawtooth',.08,1200)}
 $('#dash').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();dash()});
-addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ShiftLeft','ShiftRight'].includes(e.code)){e.preventDefault();dash()}if(e.code==='KeyF')auto=!auto;if(S==='pick'&&['Digit1','Digit2','Digit3'].includes(e.code)){const b=document.querySelectorAll('.cd')[+e.code.slice(-1)-1];if(b)choose(+b.dataset.i)}if(e.code.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ShiftLeft','ShiftRight'].includes(e.code)){e.preventDefault();dash()}if(e.code.startsWith('Arrow'))touch=false;if(S==='pick'&&['Digit1','Digit2','Digit3'].includes(e.code)){const b=document.querySelectorAll('.cd')[+e.code.slice(-1)-1];if(b)choose(+b.dataset.i)}if(e.code.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{keys={};mouse.down=false});
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){touch=true;$('#dash').hidden=S!=='play';if(e.clientX<W*.6)joy={on:true,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,id:e.pointerId}}else{mouse.down=true}});
 addEventListener('pointermove',e=>{if(e.pointerType!=='touch'){mouse.x=e.clientX;mouse.y=e.clientY;touch=false}else if(joy&&joy.id===e.pointerId){joy.x=e.clientX;joy.y=e.clientY}});

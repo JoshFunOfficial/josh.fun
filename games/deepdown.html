@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Deepdown</title>
-<meta name="claude:search" content="Deepdown is a pixel-art incremental mining game. You click the boulder to break rocks for gold, hire miners, carts, drills and blasting crews that dig for you, and push through ten rock layers to the planet's core, then collapse the mine for relics. Similar to clicker and incremental games.">
+<meta name="claude:search" content="Deepdown is a pixel-art incremental mining game. You click the boulder to break rocks for gold, hire miners, carts, drills and blasting crews that dig for you, and push through ten rock layers to the planet's core, then collapse the mine for relics. Shiny gems in the walls start gold rushes. Similar to clicker and incremental games.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -68,7 +68,7 @@ h3{margin:0;padding:14px 16px 6px;font-size:15px;color:var(--dim);font-weight:60
  <h3>Tools</h3><div id="tools"></div>
  <h3>Crew</h3><div id="crew"></div>
  <h3>Upgrades</h3><div id="ups"></div><p id="none">New upgrades appear as your crew grows.</p>
- <div class="pr"><p id="prt">Reach 40 m to collapse the mine. You start over with relics that boost all damage and gold by 15% each.</p><button id="pres" disabled>Collapse the mine</button></div>
+ <div class="pr"><p id="prt">Reach 30 m to collapse the mine. You start over with relics that boost all damage and gold by 15% each.</p><button id="pres" disabled>Collapse the mine</button></div>
 </aside>
 </main>
 <div id="toast" hidden></div>
@@ -101,12 +101,12 @@ const GENS=[
  {id:'core',name:'Core siphon',desc:'Drinks straight from the planet',base:3.3e8,dps:420000}
 ];
 const UPS=[
- {id:'gloves',name:'Leather gloves',desc:'Clicks also deal 5% of crew damage',cost:500,req:()=>n('miner')>=5},
- {id:'lamp',name:'Brighter lamps',desc:'Miners deal double damage',cost:1000,req:()=>n('miner')>=10,g:'miner',m:2},
+ {id:'gloves',name:'Leather gloves',desc:'Clicks also deal 5% of crew damage',cost:300,req:()=>n('miner')>=5},
+ {id:'lamp',name:'Brighter lamps',desc:'Miners deal double damage',cost:600,req:()=>n('miner')>=10,g:'miner',m:2},
  {id:'rails',name:'Steel rails',desc:'Ore carts deal double damage',cost:8000,req:()=>n('cart')>=10,g:'cart',m:2},
  {id:'scales',name:'Assay scales',desc:'+25% gold from every rock',cost:20000,req:()=>S.max>=15},
  {id:'boiler',name:'Pressure boiler',desc:'Steam drills deal double damage',cost:90000,req:()=>n('drill')>=10,g:'drill',m:2},
- {id:'lucky',name:'Lucky canary',desc:'1 in 10 rocks is a treasure rock worth 10x',cost:250000,req:()=>S.max>=25},
+ {id:'lucky',name:'Lucky canary',desc:'Treasure rocks turn up three times as often and pay 10x',cost:150000,req:()=>S.max>=25},
  {id:'fuse',name:'Long fuses',desc:'Blasting crews deal double damage',cost:9e5,req:()=>n('tnt')>=10,g:'tnt',m:2},
  {id:'knuck',name:'Diamond knuckles',desc:'Clicks deal another 10% of crew damage',cost:2e6,req:()=>S.max>=35},
  {id:'sonar',name:'Ore sonar',desc:'+50% gold from every rock',cost:5e6,req:()=>S.max>=40},
@@ -118,15 +118,17 @@ const UPS=[
 let S={g:0,gens:{},ups:{},pick:0,depth:0,max:0,hp:0,relics:0,total:0,t:Date.now(),tre:false};
 const n=id=>S.gens[id]||0;
 try{const sv=JSON.parse(localStorage.getItem('dd-save'));if(sv)S=Object.assign(S,sv)}catch(e){}
-const MS=[10,25,50,100,200];
+const MS=[10,25,50,75,100,150,200];
 const mult=()=>1+S.relics*.15;
+const relicGain=()=>Math.max(0,Math.floor((S.max-25)/3));
 function genDps(G){const k=n(G.id);let m=Math.pow(2,MS.filter(x=>k>=x).length);for(const u of UPS)if(S.ups[u.id]&&u.g===G.id)m*=u.m;if(S.ups.foreman)m*=1.5;return k*G.dps*m*mult()}
-const dps=()=>GENS.reduce((a,G)=>a+genDps(G),0);
+let rush=0,gem=null,gemNext=25;
+const dps=()=>GENS.reduce((a,G)=>a+genDps(G),0)*(rush>0?3:1);
 const clickPct=()=>(S.ups.gloves?.05:0)+(S.ups.knuck?.1:0);
-const clickDmg=()=>(1+S.pick)*Math.pow(2,Math.floor(S.pick/10))*mult()+dps()*clickPct();
-const hpAt=d=>Math.floor(8*Math.pow(1.28,d)+d*4);
+const clickDmg=()=>((2+S.pick*2)*Math.pow(2,Math.floor(S.pick/10))*mult()+dps()*clickPct())*(rush>0?3:1);
+const hpAt=d=>Math.floor(6*Math.pow(1.235,d)+d*3);
 const goldMult=()=>(S.ups.scales?1.25:1)*(S.ups.sonar?1.5:1)*mult();
-const reward=d=>(hpAt(d)*(.25+d*.01)+3)*goldMult();
+const reward=d=>(hpAt(d)*(.4+d*.012)+4)*goldMult();
 const gcost=(G,k)=>Math.round(G.base*Math.pow(1.15,n(G.id)+k));
 const pcost=()=>Math.floor(10*Math.pow(1.6,S.pick));
 const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
@@ -177,14 +179,15 @@ function mkRock(d){
  rockSeed=d;return t}
 
 /* state for scene */
-let chips=[],fall=0,shake=0,blast=0,tick=0,wallFor=-1;
+let chest=null,chips=[],fall=0,shake=0,blast=0,tick=0,wallFor=-1;
 const RX=47,RY=92;
 function hit(dmg,fromClick,cx,cy){
  if(dmg<=0)return;S.hp-=dmg;
  if(fromClick){shake=2;const L=layer(S.depth);for(let i=0;i<4;i++)chips.push({x:RX+33+(Math.random()-.5)*30,y:RY+20+Math.random()*20,vx:(Math.random()-.5)*2.5,vy:-Math.random()*2.5-1,c:L.c[2+(Math.random()*2|0)],l:60});snd(180+Math.random()*60,.06,'square',.05,90)}
  let br=0,gain=0;
- while(S.hp<=0&&br<5000){const rw=reward(S.depth)*(S.tre?10:1);gain+=rw;S.g+=rw;S.total+=rw;S.depth++;S.max=Math.max(S.max,S.depth);S.tre=!!S.ups.lucky&&Math.random()<.1;S.hp+=hpAt(S.depth);br++}
+ while(S.hp<=0&&br<5000){const rw=reward(S.depth)*(S.tre?(S.ups.lucky?10:5):1);gain+=rw;S.g+=rw;S.total+=rw;S.depth++;if(S.depth>S.max&&S.depth%10===0){const ch=reward(S.depth)*20;S.g+=ch;S.total+=ch;chest=[S.depth,ch]}S.max=Math.max(S.max,S.depth);S.tre=Math.random()<(S.ups.lucky?.15:.05);S.hp+=hpAt(S.depth);br++}
  if(br){if(S.hp>hpAt(S.depth))S.hp=hpAt(S.depth);breakFx(gain,br);}
+ if(chest){toast(`You broke into ${layer(chest[0]).n} at ${chest[0]} m. Bonus chest: +${fmt(chest[1])} gold.`);snd(520,.3,'square',.06,1040);chest=null}
 }
 function breakFx(gain,br){
  fall=1;shake=4;const L=layer(S.depth-1);
@@ -194,6 +197,7 @@ function breakFx(gain,br){
 function pop(txt,fx,fy,isC){const el=document.createElement('div');el.className='pop'+(isC?' c':'');el.textContent=txt;const b=cv.getBoundingClientRect(),sb=$('#shaft').getBoundingClientRect();el.style.left=(b.left-sb.left+b.width*fx-20+(Math.random()-.5)*30)+'px';el.style.top=(b.top-sb.top+b.height*fy)+'px';$('#shaft').appendChild(el);setTimeout(()=>el.remove(),950)}
 cv.addEventListener('pointerdown',e=>{
  audio();const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*LW,y=(e.clientY-b.top)/b.height*LH;
+ if(gem&&Math.abs(x-gem.x)<10&&Math.abs(y-gem.y)<10){rush=20;gem=null;gemNext=45+Math.random()*45;toast('Gold rush! Everything digs three times as hard for 20 seconds.');for(let i=0;i<5;i++)setTimeout(()=>snd(660+i*110,.12,'square',.05,990+i*110),i*70);return}
  if(x>RX-12&&x<RX+78&&y>RY-20&&y<RY+64){const d=clickDmg();hit(d,true);pop(fmt(d),(x)/LW,(y-10)/LH,true)}
 });
 cv.tabIndex=0;cv.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();audio();const d=clickDmg();hit(d,true);pop(fmt(d),.5,.45,true)}});
@@ -246,10 +250,10 @@ let upSig='';
 function ui(force){
  $('#gold').textContent=fmt(S.g);
  const d=dps(),rpr=reward(S.depth)/hpAt(S.depth);
- $('#gps').textContent=fmt(d*rpr)+' gold/s';$('#clk').textContent=fmt(clickDmg())+' per click';$('#rel').textContent=S.relics?S.relics+' relics':'';
+ $('#gps').textContent=fmt(d*rpr)+' gold/s';$('#clk').textContent=fmt(clickDmg())+' per click';$('#rel').textContent=(rush>0?`Gold rush ${Math.ceil(rush)}s `:'')+(S.relics?S.relics+' relics':'');
  $('#dep').textContent=S.depth+' m';$('#lay').textContent=layer(S.depth).n+(S.tre?', treasure rock':'');$('#hp').textContent=fmt(Math.max(0,S.hp))+' HP';
  $('#mk').style.top=Math.min(100,S.depth)+'%';
- const pk=pcost();$('#pk').disabled=S.g<pk;$('#pkd').textContent=`Clicks deal ${fmt((1+S.pick+1)*Math.pow(2,Math.floor((S.pick+1)/10))*mult())} base damage`;$('#pkc').textContent=fmt(pk)+' gold';$('#pkn').textContent=S.pick;
+ const pk=pcost();$('#pk').disabled=S.g<pk;$('#pkd').textContent=`Clicks deal ${fmt((2+(S.pick+1)*2)*Math.pow(2,Math.floor((S.pick+1)/10))*mult())} base damage`;$('#pkc').textContent=fmt(pk)+' gold';$('#pkn').textContent=S.pick;
  let shown=0;
  GENS.forEach((G,i)=>{const k=howMany(G),tc=totalCost(G,k),own=n(G.id),vis=i===0||n(GENS[i-1].id)>0||own>0,b=$('#g-'+G.id);
   b.hidden=!vis&&shown>0;if(!vis)shown++;
@@ -262,19 +266,19 @@ function ui(force){
  const av=UPS.filter(u=>!S.ups[u.id]&&u.req()),sig=av.map(u=>u.id).join();
  if(sig!==upSig||force){upSig=sig;$('#ups').innerHTML=av.map(u=>`<button class="up" data-u="${u.id}"><b>${u.name}</b><small>${u.desc}</small><i>${fmt(u.cost)} gold</i></button>`).join('');$('#none').hidden=av.length>0}
  document.querySelectorAll('.up').forEach(b=>{const u=UPS.find(x=>x.id===b.dataset.u);b.disabled=S.g<u.cost});
- const gainR=Math.max(0,Math.floor((S.max-30)/5));
- $('#pres').disabled=S.max<40;$('#pres').textContent=S.max<40?'Collapse the mine':`Collapse for ${gainR} relic${gainR===1?'':'s'}`;
- $('#prt').textContent=S.max<40?`Reach 40 m to collapse the mine (deepest so far: ${S.max} m). You start over with relics that boost all damage and gold by 15% each.`:`You start over at the surface and keep your relics. Each one adds 15% to all damage and gold. Deepest: ${S.max} m.`;
+ const gainR=relicGain();
+ $('#pres').disabled=S.max<30;$('#pres').textContent=S.max<30?'Collapse the mine':`Collapse for ${gainR} relic${gainR===1?'':'s'}`;
+ $('#prt').textContent=S.max<30?`Reach 30 m to collapse the mine (deepest so far: ${S.max} m). You start over with relics that boost all damage and gold by 15% each.`:`You start over at the surface and keep your relics. Each one adds 15% to all damage and gold. Deepest: ${S.max} m.`;
 }
 $('#ups').addEventListener('click',e=>{const b=e.target.closest('.up');if(!b)return;const u=UPS.find(x=>x.id===b.dataset.u);if(S.g>=u.cost){S.g-=u.cost;S.ups[u.id]=1;snd(990,.15,'square',.06,1320);ui(true)}});
 let armed=0;
-$('#pres').onclick=()=>{if(S.max<40)return;if(!armed){armed=1;$('#pres').textContent='Tap again to collapse';setTimeout(()=>armed=0,3000);return}
- const gain=Math.max(0,Math.floor((S.max-30)/5));S={g:0,gens:{},ups:{},pick:0,depth:0,max:0,hp:hpAt(0),relics:S.relics+gain,total:S.total,t:Date.now(),tre:false};armed=0;save();toast(`The mine caved in. You dug out ${gain} relic${gain===1?'':'s'}.`);ui(true)};
+$('#pres').onclick=()=>{if(S.max<30)return;if(!armed){armed=1;$('#pres').textContent='Tap again to collapse';setTimeout(()=>armed=0,3000);return}
+ const gain=relicGain();S={g:0,gens:{},ups:{},pick:0,depth:0,max:0,hp:hpAt(0),relics:S.relics+gain,total:S.total,t:Date.now(),tre:false};armed=0;save();toast(`The mine caved in. You dug out ${gain} relic${gain===1?'':'s'}.`);ui(true)};
 $('#strip').innerHTML=LAY.map(l=>`<i style="background:${l.c[2]}"></i>`).join('')+'<b id="mk"></b>';
 function toast(t){$('#toast').textContent=t;$('#toast').hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>$('#toast').hidden=true,5000)}
 function save(){S.t=Date.now();try{localStorage.setItem('dd-save',JSON.stringify(S))}catch(e){}}
 // offline progress
-{const away=Math.min(7200,(Date.now()-(S.t||Date.now()))/1000);if(away>30&&dps()>0){const g0=S.g,d0=S.depth;hit(dps()*away*.5,false);toast(`While you were away your crew dug ${S.depth-d0} m and found ${fmt(S.g-g0)} gold.`);fall=0}}
+{const away=Math.min(14400,(Date.now()-(S.t||Date.now()))/1000);if(away>30&&dps()>0){const g0=S.g,d0=S.depth;hit(dps()*away*.75,false);toast(`While you were away your crew dug ${S.depth-d0} m and found ${fmt(S.g-g0)} gold.`);fall=0}}
 build();ui(true);
 let last=performance.now(),acc=0,uacc=0,sacc=0,tn=0,bt=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.25,(now-last)/1000);last=now;
@@ -283,7 +287,13 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.25,(now-last
  blast=Math.max(0,blast-dt*3);fall=Math.max(0,fall-dt*4);shake=Math.max(0,shake-dt*12);
  for(const p of chips){p.x+=p.vx;p.y+=p.vy;p.vy+=.25;if(p.y>149){p.y=149;p.vy*=-.3;p.vx*=.6}p.l--}chips=chips.filter(p=>p.l>0);
  acc+=dt;while(acc>1/30){acc-=1/30;tn++}
+ rush=Math.max(0,rush-dt);
+ if(!gem&&rush<=0){gemNext-=dt;if(gemNext<=0){const side=Math.random()<.5;gem={x:side?10+Math.random()*26:124+Math.random()*26,y:22+Math.random()*120,l:12}}}
+ if(gem){gem.l-=dt;if(gem.l<=0){gem=null;gemNext=40+Math.random()*40}}
  scene(tn);
+ if(gem){const k=tn%16<8,gx=gem.x|0,gy=gem.y|0,a=gem.l<3&&tn%6<3;if(!a){P(gx-1,gy-4,3,1,'#9ff7ff');P(gx-3,gy-3,7,1,'#5fe0f0');P(gx-4,gy-2,9,2,'#2bb8d8');P(gx-3,gy,7,1,'#1a90b8');P(gx-2,gy+1,5,1,'#16789c');P(gx-1,gy+2,3,1,'#106080');P(gx,gy+3,1,1,'#0c4c66');P(gx-2,gy-3,2,1,'#ffffff');
+  if(k){P(gx+5,gy-6,1,3,'#fff');P(gx+4,gy-5,3,1,'#fff');P(gx-7,gy+3,1,1,'#fff')}}}
+ if(rush>0&&tn%10<5){c.fillStyle='rgba(255,210,63,.12)';c.fillRect(0,0,LW,LH)}
  uacc+=dt;if(uacc>.2){uacc=0;ui()}
  sacc+=dt;if(sacc>5){sacc=0;save()}
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Koi Pond</title>
-<meta name="claude:search" content="Koi Pond is a calm idle game painted in soft watercolour. Koi swim around a garden pond and gather petals over time, even while you are away; you spend petals on new koi breeds and garden pieces like lanterns, a moon bridge and a waterfall, and feed the fish for a frenzy. Similar to idle and incremental games.">
+<meta name="claude:search" content="Koi Pond is a calm idle game painted in soft watercolour. Koi swim around a garden pond and gather petals over time, even while you are away; you spend petals on new koi breeds and garden pieces like lanterns, a moon bridge and a waterfall, and feed the fish for a frenzy. Pair koi in the breeding pond to hatch rare varieties you can't buy, and level up your pond as petals roll in. Similar to idle and incremental games.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -21,6 +21,19 @@ button:focus-visible{outline:3px solid var(--ver);outline-offset:2px}
 #pet::before{content:'';width:20px;height:24px;background:#f2a3b3;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;transform:rotate(-20deg);box-shadow:inset -4px -3px 0 #e07f95}
 #rate{font-size:15px;color:var(--soft)}
 #fren{color:var(--ver);font-weight:600;font-size:15px}
+#rate b{color:var(--pine);font-size:17px}
+#lvl{margin-top:6px;font-size:14px;color:var(--soft)}#lvl b{color:var(--ink)}
+#lvb{height:7px;border-radius:4px;background:#e2d5bb;margin-top:4px;overflow:hidden}#lvb i{display:block;height:100%;background:var(--pine);width:0}
+.sec{font-size:15px;font-weight:600;color:var(--soft);margin:10px 2px 0}
+.bx{background:#fbf5ea;border-radius:12px 8px 14px 10px;padding:12px;display:grid;gap:10px;box-shadow:0 1px 0 var(--edge)}
+.bx h3{margin:0;font-size:20px}.bx p{margin:0;font-size:14px;color:var(--soft);line-height:1.45}
+.pair{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.pair select{font:inherit;font-size:16px;padding:8px;border-radius:10px;border:2px solid var(--edge);background:#fff;min-height:44px;width:100%}
+.pair span{font-size:22px;color:var(--ver);font-weight:600}
+.odds{display:flex;flex-wrap:wrap;gap:6px}.odds span{background:#e9dcc2;border-radius:999px;padding:3px 10px;font-size:13px}.odds span.rare{background:var(--ver);color:#fff}
+.bbar{height:10px;border-radius:5px;background:#e2d5bb;overflow:hidden}.bbar i{display:block;height:100%;background:var(--ver)}
+.btn:disabled{opacity:.5;cursor:default}
+.it.rare{background:#fff5ec;box-shadow:0 0 0 2px #f2c9a0 inset}
 #panel{position:fixed;top:14px;right:14px;bottom:14px;width:340px;display:flex;flex-direction:column;overflow:hidden}
 .tabs{display:flex;padding:10px 10px 0;gap:6px;border-bottom:2px dashed var(--edge)}
 .tabs button{flex:1;background:none;border:0;padding:10px;font-size:18px;font-weight:600;color:var(--soft);border-radius:8px 8px 0 0;min-height:44px}
@@ -51,8 +64,8 @@ button:focus-visible{outline:3px solid var(--ver);outline-offset:2px}
 </head>
 <body>
 <canvas id="c" aria-label="Koi pond. Tap fish for petals."></canvas>
-<div id="stat" class="paper"><h1>Koi Pond</h1><div id="pet">0</div><div id="rate">0 petals a second</div><div id="fren" hidden></div></div>
-<div id="panel" class="paper"><div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="fish">Fish</button><button role="tab" aria-selected="false" data-t="garden">Garden</button></div><div id="list" role="tabpanel"></div></div>
+<div id="stat" class="paper"><h1>Koi Pond</h1><div id="pet">0</div><div id="rate">0 petals a second</div><div id="fren" hidden></div><div id="lvl"><b id="lvn">Pond level 1</b> <span id="lvt"></span><div id="lvb"><i></i></div></div></div>
+<div id="panel" class="paper"><div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="fish">Fish</button><button role="tab" aria-selected="false" data-t="breed">Breed</button><button role="tab" aria-selected="false" data-t="garden">Garden</button></div><div id="list" role="tabpanel"></div></div>
 <button id="feed" aria-label="Feed the koi"><span id="fl">Feed the koi</span></button>
 <div id="away" hidden><div class="paper"><h2>Welcome back</h2><p id="awt"></p><button class="btn" id="awb">Collect petals</button></div></div>
 <div id="toast" class="paper" hidden></div>
@@ -64,15 +77,23 @@ let W,H,PX,PY,RX,RY,SC,mob;
 function fit(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);mob=W<=760;
  const aw=mob?W:W-368,ah=mob?H*.6:H;PX=aw/2;PY=ah/2+(mob?14:0);RX=Math.max(120,aw/2-46);RY=Math.max(110,ah/2-(mob?50:46));SC=Math.max(.55,Math.min(1.2,Math.min(RX,RY)/330));mkWater()}
 const FT=[
- {id:'chagoi',name:'Chagoi',desc:'Bronze and friendly. Always first to the food.',base:15,rate:.3,s:1,body:'#a56f3b',spots:[],sheen:'#cf9b5e'},
+ {id:'chagoi',name:'Chagoi',desc:'Bronze and friendly. Always first to the food.',base:15,rate:.5,s:1,body:'#a56f3b',spots:[],sheen:'#cf9b5e'},
  {id:'kohaku',name:'Kohaku',desc:'Snow white with red patches. The classic.',base:110,rate:1.6,s:1.05,body:'#f7f2e8',spots:[['#dd4327',4]]},
  {id:'sanke',name:'Sanke',desc:'Red and white with a few drops of ink.',base:1200,rate:9,s:1.1,body:'#f7f2e8',spots:[['#dd4327',3],['#221d1d',4,.45]]},
  {id:'showa',name:'Showa',desc:'Ink black with fire and snow markings.',base:13000,rate:48,s:1.15,body:'#231e1e',spots:[['#dd4327',3],['#f2ede2',3]]},
  {id:'asagi',name:'Asagi',desc:'Slate blue scales over an orange belly.',base:140000,rate:260,s:1.2,body:'#6f8ea3',spots:[['#e4793a',3,.6,1]],sheen:'#9fb8c8'},
  {id:'ogon',name:'Ogon',desc:'Pure metallic gold, head to tail.',base:1.6e6,rate:1400,s:1.25,body:'#e2ad3c',spots:[],sheen:'#ffe08a'},
  {id:'butterfly',name:'Butterfly koi',desc:'Long fins that trail behind like silk.',base:2e7,rate:7800,s:1.3,body:'#f4efe5',spots:[['#ef8a3a',4]],fin:2.2},
- {id:'dragon',name:'Dragon koi',desc:'Legend says it climbed a waterfall.',base:3e8,rate:44000,s:1.55,body:'#eef2f2',spots:[['#d9a520',5]],fin:1.8,whisk:1}
+ {id:'dragon',name:'Dragon koi',desc:'Legend says it climbed a waterfall.',base:3e8,rate:44000,s:1.55,body:'#eef2f2',spots:[['#d9a520',5]],fin:1.8,whisk:1},
+ // rare koi: only from the breeding pond
+ {id:'tancho',hyb:1,p:['kohaku','sanke'],bonus:.05,name:'Tancho',desc:'Pure white with one red crown.',base:3000,rate:25,s:1.1,body:'#f8f5ee',spots:[['#d8331f',1,1.5,0,1]]},
+ {id:'goshiki',hyb:1,p:['showa','asagi'],bonus:.08,name:'Goshiki',desc:'Five colours woven into a net of scales.',base:3e5,rate:700,s:1.2,body:'#465566',spots:[['#dd4327',3],['#f2ede2',2,.55]],sheen:'#7f9ab0'},
+ {id:'kujaku',hyb:1,p:['ogon','showa'],bonus:.12,name:'Kujaku',desc:'A metallic peacock with orange flames.',base:3e6,rate:4000,s:1.3,body:'#efe8d6',spots:[['#ef7a2a',4],['#5a6a7a',3,.45]],sheen:'#ffe08a'},
+ {id:'ginrin',hyb:1,p:['butterfly','ogon'],bonus:.15,name:'Ginrin',desc:'Every scale glitters like a coin.',base:4e7,rate:25000,s:1.35,body:'#f3f5f7',spots:[['#d9a520',2,.6]],sheen:'#ffffff',fin:2},
+ {id:'moon',hyb:1,p:['dragon','kujaku'],bonus:.25,name:'Moon koi',desc:'Pale as moonlight. Nobody has seen two.',base:6e8,rate:150000,s:1.6,body:'#d6defc',spots:[['#8f9cff',3,.6]],sheen:'#ffffff',fin:2.2,whisk:1}
 ];
+const BUY=FT.filter(T=>!T.hyb),RARE=FT.filter(T=>T.hyb);
+const tier=T=>FT.indexOf(T);
 const GD=[
  {id:'pads',name:'Lily pads',desc:'Shade for the fish. +25% petals.',cost:200,m:1.25},
  {id:'lantern',name:'Stone lantern',desc:'Lights the pond at night. +25% petals.',cost:2500,m:1.25},
@@ -84,10 +105,17 @@ const GD=[
  {id:'falls',name:'Waterfall',desc:'Rushing water, happy fish. Doubles petals.',cost:2e8,m:2},
  {id:'shrine',name:'Little shrine',desc:'Your koi keep working for 24 hours away, not 8.',cost:5e9}
 ];
-let S={p:15,f:{chagoi:1},gd:{},t:Date.now(),fc:0};
+let S={p:20,f:{chagoi:1},gd:{},t:Date.now(),fc:0,tot:0,tl:0,br:null,seen:{}};
 try{const sv=JSON.parse(localStorage.getItem('koi-save'));if(sv)S=Object.assign(S,sv)}catch(e){}
 const cnt=id=>S.f[id]||0;
-const gm=()=>GD.reduce((a,d)=>a*(S.gd[d.id]&&d.m?d.m:1),1);
+const LV=n=>150*Math.pow(3,n);
+const level=()=>{let l=0;while((S.tot||0)>=LV(l))l++;return l};
+const hybB=()=>1+RARE.reduce((a,T)=>a+Math.min(10,cnt(T.id))*T.bonus,0);
+const gm=()=>GD.reduce((a,d)=>a*(S.gd[d.id]&&d.m?d.m:1),1)*(1+level()*.1)*hybB();
+const tapMul=()=>1+(S.tl||0)*.5;
+const tlCost=()=>Math.round(40*Math.pow(4,S.tl||0));
+let lastLvl=-1;
+function earn(x){S.p+=x;S.tot=(S.tot||0)+x}
 const frate=T=>T.rate*cnt(T.id)*((S.gd.reeds&&(T.id==='chagoi'||T.id==='kohaku'))?2:1)*Math.pow(2,[10,25,50,100].filter(x=>cnt(T.id)>=x).length);
 const rate=()=>FT.reduce((a,T)=>a+frate(T),0)*gm();
 const fcost=(T)=>Math.round(T.base*Math.pow(1.15,cnt(T.id)));
@@ -123,7 +151,7 @@ let fish=[],food=[],rip=[],drift=[],gold=null,goldNext=60,fren=0,fcool=0;
 function mkFish(T,x,y){
  const len=78*T.s*SC,seg=len/11,a=Math.random()*6.28;x=x??PX+(Math.random()-.5)*RX;y=y??PY+(Math.random()-.5)*RY;
  const pts=[...Array(12)].map((_,i)=>({x:x-Math.cos(a)*i*seg,y:y-Math.sin(a)*i*seg}));
- const bl=[];for(const sp of T.spots)for(let k=0;k<sp[1];k++)bl.push({c:sp[0],i:sp[3]?1+Math.random()*8:Math.random()*8+.3,o:sp[3]?(k%2?.8:-.8):(Math.random()-.5)*1.3,r:(sp[2]||1)*(Math.random()*.6+.5)});
+ const bl=[];for(const sp of T.spots)for(let k=0;k<sp[1];k++)bl.push(sp[4]?{c:sp[0],i:.9,o:0,r:sp[2]}:{c:sp[0],i:sp[3]?1+Math.random()*8:Math.random()*8+.3,o:sp[3]?(k%2?.8:-.8):(Math.random()-.5)*1.3,r:(sp[2]||1)*(Math.random()*.6+.5)});
  return{T,pts,seg,w:len*.12,a,sp:30,tx:x,ty:y,bl,ph:Math.random()*6,tap:0,tt:0}
 }
 function syncFish(init){
@@ -167,7 +195,7 @@ function upFish(f,dt){
  if(!inPond(h.x,h.y,.93)){f.tx=PX;f.ty=PY;f.tt=2}
  for(let i=1;i<12;i++){const p=f.pts[i],q=f.pts[i-1],dx=q.x-p.x,dy=q.y-p.y,l=Math.hypot(dx,dy)||1;p.x=q.x-dx/l*f.seg;p.y=q.y-dy/l*f.seg}
  f.tap=Math.max(0,f.tap-dt);
- if(tgt&&Math.hypot(tgt.x-h.x,tgt.y-h.y)<f.w*1.2){food.splice(food.indexOf(tgt),1);const gain=Math.max(1,rate()*2);S.p+=gain;rip.push({x:h.x,y:h.y,r:4,l:1});snd(700+Math.random()*200,.08,'sine',.12)}
+ if(tgt&&Math.hypot(tgt.x-h.x,tgt.y-h.y)<f.w*1.2){food.splice(food.indexOf(tgt),1);const gain=Math.max(1,rate()*2);earn(gain);rip.push({x:h.x,y:h.y,r:4,l:1});snd(700+Math.random()*200,.08,'sine',.12)}
 }
 
 /* scenery */
@@ -203,39 +231,88 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.datase
 function miniFish(T){const c2=document.createElement('canvas');c2.width=128;c2.height=80;const q=c2.getContext('2d');const sv=SC;SC=1;const f=mkFish(T,0,0);SC=sv;const L=f.seg*11;f.w=11*T.s;f.seg=(96/T.s)/11*T.s*.72;for(let i=0;i<12;i++){f.pts[i].x=100-i*f.seg;f.pts[i].y=40+Math.sin(i*.5)*3}f.ph=1;const k=Math.min(1,1.15/T.s);q.translate(64*(1-k),40*(1-k));q.scale(k,k);drawFish(q,f,false);return c2}
 function build(){
  const L=$('#list');L.innerHTML='';
- if(tab==='fish'){FT.forEach((T,i)=>{const vis=i===0||cnt(FT[i-1].id)>0||cnt(T.id)>0;if(!vis&&!(i>0&&cnt(FT[i-2]?.id||'chagoi')>0))return;const b=document.createElement('button');b.className='it';b.dataset.f=T.id;
+ if(tab==='fish'){BUY.forEach((T,i)=>{const vis=i===0||cnt(BUY[i-1].id)>0||cnt(T.id)>0;if(!vis&&!(i>1&&cnt(BUY[i-2].id)>0))return;const b=document.createElement('button');b.className='it';b.dataset.f=T.id;
   if(vis)b.append(miniFish(T));else b.insertAdjacentHTML('beforeend','<span class="dec">?</span>');
   b.insertAdjacentHTML('beforeend',`<div><b>${vis?T.name:'Unknown koi'}</b><small>${vis?T.desc:'Buy the fish above to meet this one.'}</small><i class="cost"></i></div><span class="n"></span>`);
-  b.onclick=()=>{if(!vis)return;const c=fcost(T);if(S.p>=c){S.p-=c;S.f[T.id]=cnt(T.id)+1;syncFish();plink();build()}};L.append(b)})}
- else{GD.forEach(d=>{const b=document.createElement('button');b.className='it'+(S.gd[d.id]?' own':'');b.dataset.g=d.id;b.insertAdjacentHTML('beforeend',`<span class="dec">${S.gd[d.id]?'In the garden':''}</span><div><b>${d.name}</b><small>${d.desc}</small><i>${S.gd[d.id]?'Placed':fmt(d.cost)+' petals'}</i></div><span class="n"></span>`);
+  b.onclick=()=>{if(!vis)return;const c=fcost(T);if(S.p>=c){S.p-=c;S.f[T.id]=cnt(T.id)+1;syncFish();plink();build()}};L.append(b)});
+  if(RARE.some(T=>cnt(T.id))){L.insertAdjacentHTML('beforeend','<div class="sec">Rare koi you bred</div>');RARE.filter(T=>cnt(T.id)).forEach(T=>{const b=document.createElement('div');b.className='it rare';b.append(miniFish(T));b.insertAdjacentHTML('beforeend',`<div><b>${T.name}</b><small>${T.desc}</small><i>+${Math.round(T.bonus*100)}% all petals each (up to 10)</i></div><span class="n">${cnt(T.id)}</span>`);L.append(b)})}}
+ else if(tab==='breed')buildBreed(L);
+ else{
+  const h=document.createElement('button');h.className='it';h.id='tl';h.insertAdjacentHTML('beforeend',`<span class="dec">Level ${S.tl||0}</span><div><b>Hand-feeding</b><small>Tapping a koi gives 50% more petals per level. Now x${tapMul()}.</small><i id="tlc"></i></div><span class="n"></span>`);
+  h.onclick=()=>{const c=tlCost();if(S.p>=c){S.p-=c;S.tl=(S.tl||0)+1;plink();toast(`Hand-feeding level ${S.tl}. Taps are worth x${tapMul()}.`);build()}};L.append(h);
+  GD.forEach(d=>{const b=document.createElement('button');b.className='it'+(S.gd[d.id]?' own':'');b.dataset.g=d.id;b.insertAdjacentHTML('beforeend',`<span class="dec">${S.gd[d.id]?'In the garden':''}</span><div><b>${d.name}</b><small>${d.desc}</small><i>${S.gd[d.id]?'Placed':fmt(d.cost)+' petals'}</i></div><span class="n"></span>`);
   b.onclick=()=>{if(S.gd[d.id])return;if(S.p>=d.cost){S.p-=d.cost;S.gd[d.id]=1;plink();setTimeout(plink,120);toast(d.name+' placed in the garden.');build()}};L.append(b)})}
  refresh();
 }
+/* breeding */
+let pa='',pb='';
+const owned=()=>FT.filter(T=>cnt(T.id)>0);
+const recipe=(a,b)=>RARE.find(T=>(T.p[0]===a&&T.p[1]===b)||(T.p[0]===b&&T.p[1]===a));
+const bcost=(A,B)=>Math.round((fcost(A)+fcost(B))*.6);
+const btime=(A,B)=>15+10*(tier(A)+tier(B));
+function odds(A,B){if(A===B)return[[A,1,2]];const R=recipe(A.id,B.id);return R?[[R,.35,1],[A,.325,1],[B,.325,1]]:[[A,.5,1],[B,.5,1]]}
+function buildBreed(L){
+ const own=owned();
+ if(!pa||!cnt(pa))pa=own[0]?.id||'chagoi';if(!pb||!cnt(pb))pb=(own[1]||own[0])?.id||'chagoi';
+ const box=document.createElement('div');box.className='bx';
+ if(S.br){const A=FT.find(x=>x.id===S.br.a),B=FT.find(x=>x.id===S.br.b);
+  box.innerHTML=`<h3>Breeding pond</h3><p>${A.name} and ${B.name} are spawning. The fry will join your pond.</p><div class="bbar"><i id="bbi"></i></div><button class="btn" id="bcol">Collect fry</button>`;
+  L.append(box);$('#bcol').onclick=collect}
+ else{
+  const opt=v=>own.map(T=>`<option value="${T.id}" ${T.id===v?'selected':''}>${T.name} (${cnt(T.id)})</option>`).join('');
+  box.innerHTML=`<h3>Breeding pond</h3><p>Pair two koi you own. Their fry joins your pond for free, and the right pair can hatch a rare koi you can't buy.</p>
+  <div class="pair"><select id="ba" aria-label="First koi">${opt(pa)}</select><span aria-hidden="true">×</span><select id="bb" aria-label="Second koi">${opt(pb)}</select></div>
+  <div class="odds" id="bod"></div><button class="btn" id="bgo"></button>`;
+  L.append(box);
+  $('#ba').onchange=e=>{pa=e.target.value;build()};$('#bb').onchange=e=>{pb=e.target.value;build()};
+  $('#bgo').onclick=()=>{const A=FT.find(x=>x.id===pa),B=FT.find(x=>x.id===pb),c=bcost(A,B);if(S.p<c||S.br)return;S.p-=c;S.br={a:pa,b:pb,start:Date.now(),end:Date.now()+btime(A,B)*1000};plink();build()};
+  const A=FT.find(x=>x.id===pa),B=FT.find(x=>x.id===pb);
+  $('#bod').innerHTML=odds(A,B).map(([T,pr,k])=>`<span class="${T.hyb?'rare':''}">${k>1?'2 × ':''}${T.hyb&&!S.seen[T.id]?'Rare koi':T.name} ${Math.round(pr*100)}%</span>`).join('')}
+ L.insertAdjacentHTML('beforeend','<div class="sec">Rare koi</div>');
+ RARE.forEach(T=>{const[a,b]=T.p.map(id=>FT.find(x=>x.id===id)),kn=S.seen[T.id];const el=document.createElement('div');el.className='it'+(kn?' rare':'');
+  if(kn)el.append(miniFish(T));else el.insertAdjacentHTML('beforeend','<span class="dec">?</span>');
+  el.insertAdjacentHTML('beforeend',`<div><b>${kn?T.name:'Undiscovered'}</b><small>Pair ${a.name} with ${b.name}.${kn?' '+T.desc:''}</small><i>+${Math.round(T.bonus*100)}% all petals each</i></div><span class="n">${cnt(T.id)||''}</span>`);L.append(el)});
+}
+function collect(){
+ if(!S.br||Date.now()<S.br.end)return;const A=FT.find(x=>x.id===S.br.a),B=FT.find(x=>x.id===S.br.b);
+ let r=Math.random(),got=null,k=1;for(const[T,pr,n]of odds(A,B)){if(r<pr){got=T;k=n;break}r-=pr}got=got||A;
+ S.f[got.id]=cnt(got.id)+k;S.br=null;syncFish();
+ if(got.hyb){const first=!S.seen[got.id];S.seen[got.id]=1;for(let i=0;i<8;i++)setTimeout(plink,i*90);toast(first?`A rare koi hatched: ${got.name}! It adds ${Math.round(got.bonus*100)}% to all petals.`:`Another ${got.name} hatched.`)}
+ else{plink();toast(`${k>1?'Two':'A'} ${got.name} fry joined your pond.`)}
+ build();
+}
 function refresh(){
- $('#pet').textContent=fmt(S.p);$('#rate').textContent=fmt(rate()*(fren>0?3:1))+' petals a second';
+ const r=rate()*(fren>0?3:1);$('#pet').textContent=fmt(S.p);$('#rate').innerHTML=`<b>+${fmt(r)}</b> petals a second`;
+ const lv=level(),lo=lv?LV(lv-1):0,hi=LV(lv);$('#lvn').textContent='Pond level '+(lv+1);$('#lvt').textContent=`· +${lv*10}% petals`;$('#lvb i').style.width=Math.min(100,((S.tot||0)-lo)/(hi-lo)*100)+'%';
+ if(lastLvl>=0&&lv>lastLvl){toast(`Pond level ${lv+1}! All petals +10%.`);for(let i=0;i<4;i++)setTimeout(plink,i*110)}lastLvl=lv;
  $('#fren').hidden=!(fren>0);$('#fren').textContent=`Feeding frenzy, ${Math.ceil(fren)}s left`;
- document.querySelectorAll('[data-f]').forEach(b=>{const T=FT.find(x=>x.id===b.dataset.f),c=fcost(T),vis=b.querySelector('canvas');b.disabled=!vis||S.p<c;b.querySelector('.cost').textContent=vis?fmt(c)+' petals, +'+fmt(T.rate*gm())+'/s':'';b.querySelector('.n').textContent=cnt(T.id)||''});
+ document.querySelectorAll('[data-f]').forEach(b=>{const T=FT.find(x=>x.id===b.dataset.f),c=fcost(T),vis=b.querySelector('canvas');b.disabled=!vis||S.p<c;const nx=[10,25,50,100].find(x=>cnt(T.id)<x);b.querySelector('.cost').textContent=vis?fmt(c)+' petals, +'+fmt(T.rate*gm())+'/s'+(nx&&cnt(T.id)?` · x2 at ${nx}`:''):'';b.querySelector('.n').textContent=cnt(T.id)||''});
  document.querySelectorAll('[data-g]').forEach(b=>{const d=GD.find(x=>x.id===b.dataset.g);if(!S.gd[d.id])b.disabled=S.p<d.cost});
+ if($('#tl')){const c=tlCost();$('#tl').disabled=S.p<c;$('#tlc').textContent=fmt(c)+' petals'}
+ if($('#bgo')){const A=FT.find(x=>x.id===pa),B=FT.find(x=>x.id===pb),c=bcost(A,B);$('#bgo').disabled=S.p<c;$('#bgo').textContent=`Breed for ${fmt(c)} petals (${btime(A,B)}s)`}
+ if(S.br&&$('#bbi')){const left=Math.max(0,(S.br.end-Date.now())/1000),tot=(S.br.end-S.br.start)/1000;$('#bbi').style.width=(100-left/tot*100)+'%';$('#bcol').disabled=left>0;$('#bcol').textContent=left>0?`Fry hatch in ${Math.ceil(left)}s`:'Collect fry'}
+ const bt=document.querySelector('[data-t=breed]');if(bt)bt.textContent=S.br&&Date.now()>=S.br.end?'Breed •':'Breed';
  const cd=Math.max(0,fcool);$('#feed').disabled=cd>0;$('#feed').style.setProperty('--p',1-cd/45);$('#fl').textContent=cd>0?Math.ceil(cd)+'s':'Feed the koi';
 }
 function toast(t){$('#toast').textContent=t;$('#toast').hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>$('#toast').hidden=true,3500)}
 $('#feed').onclick=()=>{audio();if(fcool>0)return;fcool=45;fren=S.gd.sakura?30:15;for(let i=0;i<26;i++){let x,y;do{x=PX+(Math.random()-.5)*RX*1.6;y=PY+(Math.random()-.5)*RY*1.6}while(!inPond(x,y,.8));food.push({x,y,l:30})}for(let i=0;i<5;i++)setTimeout(plink,i*90);refresh()};
 cv.addEventListener('pointerdown',e=>{
  audio();const x=e.clientX,y=e.clientY;
- if(gold&&Math.hypot(gold.x-x,gold.y-y)<36*SC+12){const gain=Math.max(25,rate()*45);S.p+=gain;toast(`A golden petal. +${fmt(gain)} petals.`);for(let i=0;i<6;i++)setTimeout(plink,i*70);rip.push({x,y,r:6,l:1});gold=null;goldNext=(S.gd.lotus?30:60)+Math.random()*60;return}
- for(const f of fish){const h=f.pts[3];if(Math.hypot(h.x-x,h.y-y)<f.w*2.2+10){if(f.tap<=0){const gain=Math.max(1,rate()*1.5);S.p+=gain;f.tap=1.2;plink();flo('+'+fmt(gain),x,y)}rip.push({x,y,r:4,l:1});return}}
+ if(gold&&Math.hypot(gold.x-x,gold.y-y)<36*SC+12){const gain=Math.max(25,rate()*45);earn(gain);toast(`A golden petal. +${fmt(gain)} petals.`);for(let i=0;i<6;i++)setTimeout(plink,i*70);rip.push({x,y,r:6,l:1});gold=null;goldNext=(S.gd.lotus?30:60)+Math.random()*60;return}
+ for(const f of fish){const h=f.pts[3];if(Math.hypot(h.x-x,h.y-y)<f.w*2.2+10){if(f.tap<=0){const gain=Math.max(1,rate()*2)*tapMul();earn(gain);f.tap=1.2;plink();flo('+'+fmt(gain),x,y)}rip.push({x,y,r:4,l:1});return}}
  if(inPond(x,y,1)){rip.push({x,y,r:4,l:1});snd(300,.2,'sine',.05)}
 });
-const flos=[];function flo(t,x,y){flos.push({t,x,y,l:1})}
+const flos=[];function flo(t,x,y,pas){flos.push({t,x,y,l:1,pas})}
 $('#awb').onclick=()=>{$('#away').hidden=true;audio();plink()};
 
 /* time of day */
 function nightAmt(){const h=new Date().getHours()+new Date().getMinutes()/60;if(h>=20||h<5)return 1;if(h>=18)return(h-18)/2;if(h<7)return 1-(h-5)/2;return 0}
 
-let last=performance.now(),acc=0,sv=0,T0=performance.now();
+let last=performance.now(),acc=0,sv=0,tick=0,T0=performance.now();
 function frame(now){
  requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;const t=now-T0;
- const r=rate()*(fren>0?3:1);S.p+=r*dt;fren=Math.max(0,fren-dt);fcool=Math.max(0,fcool-dt);
+ const r=rate()*(fren>0?3:1);earn(r*dt);
+ tick+=dt;if(tick>=1&&fish.length){tick=0;const f=fish[Math.random()*fish.length|0],h=f.pts[2];flo('+'+fmt(r),h.x,h.y,1)}fren=Math.max(0,fren-dt);fcool=Math.max(0,fcool-dt);
  goldNext-=dt;if(goldNext<=0&&!gold){let x,y;do{x=PX+(Math.random()-.5)*RX*1.5;y=PY+(Math.random()-.5)*RY*1.5}while(!inPond(x,y,.75));gold={x,y,l:12}}
  if(gold){gold.l-=dt;gold.x+=Math.sin(t/1600)*.15;if(gold.l<=0){gold=null;goldNext=(S.gd.lotus?30:60)+Math.random()*60}}
  for(const f of fish)upFish(f,dt);
@@ -257,7 +334,7 @@ function frame(now){
  if(gold){const p=1+Math.sin(t/200)*.12;blot(g,gold.x,gold.y,40*SC*p,'rgba(255,215,90,A)',.6);g.fillStyle='#ffd35a';g.beginPath();g.ellipse(gold.x,gold.y,12*SC*p,8*SC*p,t/800,0,7);g.fill();g.fillStyle='#fff3c0';g.beginPath();g.ellipse(gold.x-3,gold.y-2,4*SC,2.5*SC,t/800,0,7);g.fill()}
  g.restore();
  decor(t,night>.4);tree(t);
- for(const f of flos){f.y-=dt*30;f.l-=dt;g.globalAlpha=Math.max(0,f.l);g.font=`600 ${18}px "Klee One",serif`;g.fillStyle='#fff';g.fillText(f.t,f.x+12,f.y)}g.globalAlpha=1;for(let i=flos.length-1;i>=0;i--)if(flos[i].l<=0)flos.splice(i,1);
+ for(const f of flos){f.y-=dt*30;f.l-=dt*(f.pas?.8:1);g.globalAlpha=Math.max(0,f.l);if(f.pas){g.fillStyle='#f2a3b3';g.beginPath();g.ellipse(f.x,f.y-5,5,7,-.4,0,7);g.fill();g.font=`600 ${15}px "Klee One",serif`;g.fillStyle='#ffe6ec';g.fillText(f.t,f.x+9,f.y)}else{g.font=`600 ${18}px "Klee One",serif`;g.fillStyle='#fff';g.fillText(f.t,f.x+12,f.y)}}g.globalAlpha=1;for(let i=flos.length-1;i>=0;i--)if(flos[i].l<=0)flos.splice(i,1);
  if(night>0){g.fillStyle=`rgba(14,24,58,${night*.45})`;g.fillRect(0,0,W,H)}
  g.globalCompositeOperation='multiply';g.globalAlpha=.35;const pat=g.createPattern(grain,'repeat');g.fillStyle=pat;g.fillRect(0,0,W,H);g.globalAlpha=1;g.globalCompositeOperation='source-over';
  acc+=dt;if(acc>.25){acc=0;refresh()}
@@ -267,7 +344,7 @@ function save(){S.t=Date.now();try{localStorage.setItem('koi-save',JSON.stringif
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});addEventListener('pagehide',save);
 addEventListener('resize',()=>{fit();fish=[];syncFish(1)});
 fit();syncFish(1);build();
-{const cap=(S.gd.shrine?24:8)*3600,away=Math.min(cap,(Date.now()-S.t)/1000);if(away>60&&rate()>0){const gain=rate()*away;S.p+=gain;const h=Math.floor(away/3600),m=Math.floor(away%3600/60);$('#awt').textContent=`You were gone ${h?h+'h ':''}${m}m. Your koi gathered ${fmt(gain)} petals while you were away.`;$('#away').hidden=false}}
+{const cap=(S.gd.shrine?24:8)*3600,away=Math.min(cap,(Date.now()-S.t)/1000);if(away>60&&rate()>0){const gain=rate()*away;earn(gain);const h=Math.floor(away/3600),m=Math.floor(away%3600/60);$('#awt').textContent=`You were gone ${h?h+'h ':''}${m}m. Your koi gathered ${fmt(gain)} petals while you were away.`;$('#away').hidden=false}}
 requestAnimationFrame(frame);
 }
 </script>
