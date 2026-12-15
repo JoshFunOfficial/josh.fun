@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Recess</title>
-<meta name="claude:search" content="Recess is a free browser game arcade with five original games, each drawn in its own art style: a Bauhaus rhythm platformer, a night-market lane runner, a pixel-art mining incremental, a watercolour koi idle game and a comic-book arena shooter. You pick a game from the bright blue home page and play it full screen. Similar to online game portals.">
+<title>josh.fun</title>
+<meta name="claude:search" content="josh.fun is a free browser game arcade with five original games, each drawn in its own art style: a Bauhaus rhythm platformer, a night-market lane runner, a pixel-art mining incremental, a watercolour koi idle game and a comic-book arena shooter. You pick a game from the bright blue home page and play it full screen. Similar to online game portals.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Dela+Gothic+One&family=Josefin+Sans:wght@700&family=Klee+One:wght@600&family=Lilita+One&family=Pixelify+Sans:wght@600&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -97,12 +97,12 @@ footer b{font-family:'Lilita One',sans-serif;font-weight:400;color:#fff;font-siz
 </head>
 <body>
 <div class="top"><div class="wrap">
- <a class="logo" href="#"><i></i>Recess</a>
+ <a class="logo" href="#"><i></i>josh.fun</a>
  <div class="tabs" role="group" aria-label="Filter games"><button aria-pressed="true" data-f="all">All games</button><button aria-pressed="false" data-f="action">Action</button><button aria-pressed="false" data-f="idle">Idle</button></div>
 </div></div>
 <section class="hero"><div class="wrap">
  <div>
-  <h1>Recess</h1>
+  <h1>josh.fun</h1>
   <p class="lede">Five small games, each drawn in a style of its own. They run right here in the browser, and your progress stays saved.</p>
   <a class="cta" href="#lantern-lane"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z" fill="currentColor"/></svg>Play Lantern Lane</a>
   <div class="count"><div><b>5</b>games</div><div><b>5</b>art styles</div><div><b>0</b>sign-ups</div></div>
@@ -119,7 +119,7 @@ footer b{font-family:'Lilita One',sans-serif;font-weight:400;color:#fff;font-siz
   <div><b>Phone friendly</b><p>Swipe, tap and drag work in every game, and each one fits a small screen.</p></div>
  </div>
 </main>
-<footer><div class="wrap"><b>Recess</b><span>Five original games, made for this arcade.</span></div></footer>
+<footer><div class="wrap"><b>josh.fun</b><span>Five original games, made for this arcade.</span></div></footer>
 <div id="player" hidden><header><button id="close">Back to games</button><b id="ptitle"></b><button id="fs">Full screen</button></header><iframe id="frame" title="Game" allow="autoplay; fullscreen"></iframe></div>
 <script>
 {
@@ -137,8 +137,8 @@ render();
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));const f=b.dataset.f;document.querySelectorAll('.card').forEach(c=>c.hidden=f!=='all'&&c.dataset.tag!==f)});
 const frame=$('#frame'),pl=$('#player');
 function route(){const id=location.hash.slice(1),g=G.find(x=>x.id===id);
- if(g){if(!frame.src.endsWith('games/'+g.id+'.html')){frame.src='games/'+g.id+'.html'}$('#ptitle').textContent=g.name;pl.hidden=false;document.title=g.name+' on Recess';frame.onload=()=>{try{frame.contentWindow.focus()}catch(e){}};setTimeout(()=>{try{frame.focus()}catch(e){}},300)}
- else{if(!pl.hidden){pl.hidden=true;frame.src='about:blank';document.title='Recess';render()}}}
+ if(g){if(!frame.src.endsWith('games/'+g.id+'.html')){frame.src='games/'+g.id+'.html'}$('#ptitle').textContent=g.name;pl.hidden=false;document.title=g.name+' on josh.fun';frame.onload=()=>{try{frame.contentWindow.focus()}catch(e){}};setTimeout(()=>{try{frame.focus()}catch(e){}},300)}
+ else{if(!pl.hidden){pl.hidden=true;frame.src='about:blank';document.title='josh.fun';render()}}}
 addEventListener('hashchange',route);route();
 $('#close').onclick=()=>{try{history.pushState('',document.title,location.pathname+location.search)}catch(e){location.hash=''}route()};
 $('#fs').onclick=()=>{const el=pl;try{(el.requestFullscreen||el.webkitRequestFullscreen).call(el).catch(()=>{})}catch(e){}};

@@ -1,6 +1,6 @@
 # josh.fun
 
-Recess, a browser arcade of five original games, each drawn in its own art style.
+A browser arcade of five original games, each drawn in its own art style.
 
 | Game | Genre | Style |
 |---|---|---|
