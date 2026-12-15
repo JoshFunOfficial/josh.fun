@@ -1,0 +1,89 @@
+rules_version = '2';
+
+// Security rules for josh.fun accounts, friends and scores.
+// Paste this whole file into Firebase console > Firestore Database > Rules, then Publish.
+//
+// Data:
+//   usernames/{lowercase name}     { uid }                          claims a username
+//   users/{uid}                    { name, nameLower, scores, created, updated }
+//   users/{uid}/friends/{friendUid} { name, since }
+//   requests/{fromUid_toUid}       { from, to, fromName, toName, created }
+
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function validName(n) { return n is string && n.matches('^[A-Za-z0-9_]{3,16}$'); }
+    function intIn(s, k, max) { return !(k in s) || (s[k] is int && s[k] >= 0 && s[k] <= max); }
+    function validScores(s) {
+      return s is map
+        && s.keys().hasOnly(['bb1', 'bb2', 'bb3', 'll', 'dd', 'koi', 'kc'])
+        && intIn(s, 'bb1', 100) && intIn(s, 'bb2', 100) && intIn(s, 'bb3', 100)
+        && intIn(s, 'll', 100000000) && intIn(s, 'dd', 100000)
+        && intIn(s, 'koi', 1000000) && intIn(s, 'kc', 1000000000);
+    }
+    function userPath(uid) { return /databases/$(db)/documents/users/$(uid); }
+    function namePath(n) { return /databases/$(db)/documents/usernames/$(n); }
+    function reqPath(id) { return /databases/$(db)/documents/requests/$(id); }
+
+    // Username claims. One per account, never changed or reused.
+    match /usernames/{name} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == me()
+        && name.matches('^[a-z0-9_]{3,16}$')
+        && !exists(userPath(me()))
+        && existsAfter(userPath(me()))
+        && getAfter(userPath(me())).data.nameLower == name;
+      allow update, delete: if false;
+    }
+
+    // Public profiles: username and best scores only. No email, no real name.
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'nameLower', 'scores', 'created', 'updated'])
+        && validName(request.resource.data.name)
+        && request.resource.data.nameLower == request.resource.data.name.lower()
+        && getAfter(namePath(request.resource.data.nameLower)).data.uid == uid
+        && validScores(request.resource.data.scores);
+      allow update: if signedIn() && me() == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['scores', 'updated'])
+        && validScores(request.resource.data.scores);
+      allow delete: if false;
+
+      // Friend list. Only the owner can read it. A friendship is written on both sides
+      // by the person accepting a request, and either friend can remove it.
+      match /friends/{fid} {
+        allow read: if signedIn() && me() == uid;
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['name', 'since'])
+          && request.resource.data.name == get(userPath(fid)).data.name
+          && uid != fid
+          && ((me() == uid && exists(reqPath(fid + '_' + uid)))
+              || (me() == fid && exists(reqPath(uid + '_' + fid))));
+        allow update: if false;
+        allow delete: if signedIn() && (me() == uid || me() == fid);
+      }
+    }
+
+    // Friend requests. Only the two people involved can see or remove one.
+    match /requests/{rid} {
+      allow read: if signedIn() && (resource.data.from == me() || resource.data.to == me());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['from', 'to', 'fromName', 'toName', 'created'])
+        && request.resource.data.from == me()
+        && request.resource.data.to != me()
+        && rid == me() + '_' + request.resource.data.to
+        && exists(userPath(me()))
+        && exists(userPath(request.resource.data.to))
+        && request.resource.data.fromName == get(userPath(me())).data.name
+        && validName(request.resource.data.toName)
+        && !exists(/databases/$(db)/documents/users/$(me())/friends/$(request.resource.data.to));
+      allow update: if false;
+      allow delete: if signedIn() && (resource.data.from == me() || resource.data.to == me());
+    }
+  }
+}
