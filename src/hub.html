@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recess</title>
+<meta name="claude:search" content="Recess is a free browser game arcade with five original games, each drawn in its own art style: a Bauhaus rhythm platformer, a night-market lane runner, a pixel-art mining incremental, a watercolour koi idle game and a comic-book arena shooter. You pick a game from the bright blue home page and play it full screen. Similar to online game portals.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Dela+Gothic+One&family=Josefin+Sans:wght@700&family=Klee+One:wght@600&family=Lilita+One&family=Pixelify+Sans:wght@600&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--co:light-dark(#2340e8,#1a2fb8);--co2:light-dark(#1b31c4,#13228a);--bg:light-dark(#ffffff,#0b1035);--ink:light-dark(#0e1230,#eef1ff);--soft:light-dark(#4a5178,#a9b1e0);--sun:#ffd23f;--line:light-dark(#e3e7fb,#222b66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.top{background:var(--co);color:#fff}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;padding-bottom:16px;flex-wrap:wrap}
+.logo{font-family:'Lilita One',sans-serif;font-size:34px;line-height:1;text-decoration:none;display:flex;align-items:center;gap:10px}
+.logo i{width:30px;height:30px;background:var(--sun);border-radius:9px 9px 9px 2px;display:inline-block;transform:rotate(-8deg);box-shadow:4px 4px 0 var(--co2)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{font:500 16px Rubik,sans-serif;color:#fff;background:transparent;border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--co);border-color:#fff}
+.hero{background:var(--co);color:#fff;padding:20px 0 56px;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:44px;align-items:center}
+h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:clamp(56px,8vw,104px);line-height:.92;margin:0 0 18px}
+.lede{font-size:19px;line-height:1.5;max-width:34ch;margin:0 0 26px;color:#e4e9ff}
+.cta{display:inline-flex;align-items:center;gap:12px;background:var(--sun);color:#1a1400;font:700 19px Rubik,sans-serif;text-decoration:none;padding:15px 26px;border-radius:16px;box-shadow:0 6px 0 #c99a00;min-height:56px}
+.cta:hover{transform:translateY(-2px);box-shadow:0 8px 0 #c99a00}
+.cta:active{transform:translateY(4px);box-shadow:0 2px 0 #c99a00}
+.cta svg{width:18px;height:18px}
+.count{margin-top:26px;display:flex;gap:28px;color:#cfd7ff;font-size:15px}
+.count b{display:block;font-family:'Lilita One',sans-serif;font-weight:400;font-size:34px;color:#fff;line-height:1}
+.stage{position:relative;aspect-ratio:16/10;border-radius:22px;overflow:hidden;background:#120d24;box-shadow:0 0 0 6px rgba(255,255,255,.14),0 30px 60px rgba(5,10,60,.45);transform:rotate(1.2deg)}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.stage a{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:space-between;padding:18px;text-decoration:none;background:linear-gradient(180deg,transparent 55%,rgba(10,6,30,.75))}
+.stage strong{font-family:'Dela Gothic One',sans-serif;font-weight:400;font-size:clamp(22px,3vw,34px);color:#ffd9a0;text-shadow:0 0 20px #ff5a2b;line-height:1}
+.stage span{background:#e8412c;color:#fff4dc;font:700 16px Rubik;padding:10px 18px;border-radius:999px}
+.stage a:hover span{background:#ff5a3d}
+main{padding:56px 0 30px}
+h2{font-family:'Lilita One',sans-serif;font-weight:400;font-size:40px;line-height:1.05;margin:0 0 6px}
+.sub{color:var(--soft);margin:0 0 28px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px}
+.card{grid-column:span 2;display:flex;flex-direction:column;text-decoration:none;border-radius:18px;overflow:hidden;transition:transform .15s}
+.card:nth-child(4),.card:nth-child(5){grid-column:span 3}
+.card:hover{transform:translateY(-4px)}
+.card img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;background:#222}
+.card .b{padding:16px 18px 18px;display:grid;gap:6px;flex:1;align-content:start}
+.card h3{margin:0;font-weight:400;line-height:1.05}
+.card p{margin:0;font:15px/1.45 Rubik,sans-serif}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font:500 13px Rubik,sans-serif}
+.meta span{padding:3px 10px;border-radius:999px}
+.prog{font:500 13px Rubik,sans-serif;opacity:.85}
+/* each card wears its own game's style */
+.bb{background:#ebe4d4;color:#161412;border:4px solid #161412;border-radius:0}
+.bb h3{font-family:'Josefin Sans',sans-serif;font-weight:700;font-size:32px}
+.bb .meta span{background:#161412;color:#ebe4d4;border-radius:0}.bb .meta span:first-child{background:#d6372a}
+.bb img{border-bottom:4px solid #161412}
+.ll{background:#1c1340;color:#fff4dc;box-shadow:0 0 0 2px #ffb25b inset}
+.ll h3{font-family:'Dela Gothic One',sans-serif;font-size:28px;color:#ffd9a0;text-shadow:0 0 18px #ff5a2b}
+.ll .meta span{background:#e8412c;color:#fff4dc}.ll .meta span+span{background:#2f2560}
+.dd{background:#261a13;color:#f3e3c3;border-radius:0;box-shadow:0 0 0 4px #5c4433 inset}
+.dd h3{font-family:'Pixelify Sans',monospace;font-weight:600;font-size:30px;color:#ffcc33}
+.dd img{image-rendering:pixelated;border-bottom:4px solid #5c4433}
+.dd p,.dd .meta{font-family:'Pixelify Sans',monospace}
+.dd .meta span{background:#5c4433;border-radius:0}.dd .meta span:first-child{background:#ffcc33;color:#2a1a08}
+.kp{background:#f3ead8;color:#2b2520;border-radius:8px 26px 12px 22px}
+.kp h3{font-family:'Klee One',serif;font-weight:600;font-size:30px;color:#2f5d4f}
+.kp p{font-family:'Klee One',serif;font-size:16px}
+.kp .meta span{background:#d0432a;color:#fff}.kp .meta span+span{background:#2f5d4f}
+.kc{background:#ffe14d;color:#141414;border:4px solid #141414;border-radius:0;box-shadow:8px 8px 0 #141414;transform:rotate(-.6deg)}
+.kc:hover{transform:rotate(-.6deg) translateY(-4px)}
+.kc h3{font-family:'Bangers',sans-serif;font-size:40px;color:#ff3b30;-webkit-text-stroke:1.5px #141414;letter-spacing:.02em}
+.kc img{border-bottom:4px solid #141414}
+.kc .meta span{background:#141414;color:#ffe14d;border-radius:0}
+.card[hidden]{display:none}
+.how{border-top:2px solid var(--line);margin-top:56px;padding-top:28px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.how b{display:block;font-family:'Lilita One',sans-serif;font-weight:400;font-size:22px;margin-bottom:4px}
+.how p{margin:0;color:var(--soft);font-size:15px}
+footer{background:var(--co);color:#cfd7ff;padding:26px 0;margin-top:40px;font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer b{font-family:'Lilita One',sans-serif;font-weight:400;color:#fff;font-size:20px}
+/* player */
+#player{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:#000}
+#player header{display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--co);color:#fff}
+#player header b{font-family:'Lilita One',sans-serif;font-weight:400;font-size:22px;flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#player header button{font:500 15px Rubik,sans-serif;color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer}
+#player header button:hover{background:rgba(255,255,255,.22)}
+#frame{flex:1;width:100%;border:0;background:#000}
+[hidden]{display:none!important}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr;gap:30px}.stage{transform:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card,.card:nth-child(4),.card:nth-child(5){grid-column:span 1}.card:nth-child(5){grid-column:span 2}}
+@media(max-width:600px){.stage{box-shadow:0 0 0 5px rgba(255,255,255,.14)}.grid{grid-template-columns:1fr}.card:nth-child(5){grid-column:span 1}.how{grid-template-columns:1fr}.logo{font-size:28px}.lede{font-size:17px}h2{font-size:32px}.hero{padding-bottom:40px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.stage{transform:none}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+ <a class="logo" href="#"><i></i>Recess</a>
+ <div class="tabs" role="group" aria-label="Filter games"><button aria-pressed="true" data-f="all">All games</button><button aria-pressed="false" data-f="action">Action</button><button aria-pressed="false" data-f="idle">Idle</button></div>
+</div></div>
+<section class="hero"><div class="wrap">
+ <div>
+  <h1>Recess</h1>
+  <p class="lede">Five small games, each drawn in a style of its own. They run right here in the browser, and your progress stays saved.</p>
+  <a class="cta" href="#lantern-lane"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z" fill="currentColor"/></svg>Play Lantern Lane</a>
+  <div class="count"><div><b>5</b>games</div><div><b>5</b>art styles</div><div><b>0</b>sign-ups</div></div>
+ </div>
+ <div class="stage"><iframe src="games/lantern-lane.html#demo" title="Lantern Lane running in demo mode" tabindex="-1" aria-hidden="true" loading="eager"></iframe><a href="#lantern-lane" aria-label="Play Lantern Lane"><strong>Lantern Lane</strong><span>Play now</span></a></div>
+</div></section>
+<main class="wrap">
+ <h2>Pick a game</h2>
+ <p class="sub">Every game keeps its own look, from Bauhaus posters to comic panels.</p>
+ <div class="grid" id="grid"></div>
+ <div class="how">
+  <div><b>No installs</b><p>Everything runs in this page. Click a game and it opens full screen.</p></div>
+  <div><b>Saved as you go</b><p>Best scores, mine depth and your koi stay in this browser between visits.</p></div>
+  <div><b>Phone friendly</b><p>Swipe, tap and drag work in every game, and each one fits a small screen.</p></div>
+ </div>
+</main>
+<footer><div class="wrap"><b>Recess</b><span>Five original games, made for this arcade.</span></div></footer>
+<div id="player" hidden><header><button id="close">Back to games</button><b id="ptitle"></b><button id="fs">Full screen</button></header><iframe id="frame" title="Game" allow="autoplay; fullscreen"></iframe></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const G=[
+ {id:'beat-block',cls:'bb',name:'Beat Block',tag:'action',genre:'Rhythm platformer',ctl:'Tap or Space',d:'A red square runs to a synth beat. Jump the spikes on the beat across three Bauhaus levels.',prog:()=>{const b=JSON.parse(localStorage.getItem('bb-best')||'null');return b&&b.some(x=>x)?`Best: Line ${b[0]}%, Circle ${b[1]}%, Triangle ${b[2]}%`:''}},
+ {id:'lantern-lane',cls:'ll',name:'Lantern Lane',tag:'action',genre:'Endless runner',ctl:'Swipe or arrows',d:'Sprint through a night market. Switch lanes past noodle carts, slide under banners, grab coins.',prog:()=>{const b=+localStorage.getItem('ll-best');return b?`Best run: ${b}`:''}},
+ {id:'deepdown',cls:'dd',name:'Deepdown',tag:'idle',genre:'Incremental',ctl:'Click',d:'Smash boulders, hire a crew of miners and drills, and dig through ten layers to the core.',prog:()=>{const s=JSON.parse(localStorage.getItem('dd-save')||'null');return s?`Your mine: ${s.depth} m deep${s.relics?`, ${s.relics} relics`:''}`:''}},
+ {id:'koi-pond',cls:'kp',name:'Koi Pond',tag:'idle',genre:'Idle game',ctl:'Tap',d:'Raise koi in a painted garden pond. They gather petals even while you are away.',prog:()=>{const s=JSON.parse(localStorage.getItem('koi-save')||'null');if(!s)return'';const n=Object.values(s.f||{}).reduce((a,b)=>a+b,0);return`Your pond: ${n} koi`}},
+ {id:'kapow-city',cls:'kc',name:'Kapow City',tag:'action',genre:'Arena shooter',ctl:'WASD and mouse',d:'Clean the rooftops of goons, pick a power after every wave and face the Smudge.',prog:()=>{const b=+localStorage.getItem('kc-best');return b?`Best score: ${b.toLocaleString()}`:''}}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){$('#grid').innerHTML=G.map(g=>{let p='';try{p=g.prog()}catch(e){}return`<a class="card ${g.cls}" href="#${g.id}" data-tag="${g.tag}"><img src="covers/${g.id}.jpg" alt="${g.name} gameplay" loading="lazy" width="1200" height="750"><div class="b"><h3>${g.name}</h3><p>${g.d}</p><div class="meta"><span>${g.genre}</span><span>${g.ctl}</span></div>${p?`<div class="prog">${esc(p)}</div>`:''}</div></a>`}).join('')}
+render();
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));const f=b.dataset.f;document.querySelectorAll('.card').forEach(c=>c.hidden=f!=='all'&&c.dataset.tag!==f)});
+const frame=$('#frame'),pl=$('#player');
+function route(){const id=location.hash.slice(1),g=G.find(x=>x.id===id);
+ if(g){if(!frame.src.endsWith('games/'+g.id+'.html')){frame.src='games/'+g.id+'.html'}$('#ptitle').textContent=g.name;pl.hidden=false;document.title=g.name+' on Recess';frame.onload=()=>{try{frame.contentWindow.focus()}catch(e){}};setTimeout(()=>{try{frame.focus()}catch(e){}},300)}
+ else{if(!pl.hidden){pl.hidden=true;frame.src='about:blank';document.title='Recess';render()}}}
+addEventListener('hashchange',route);route();
+$('#close').onclick=()=>{try{history.pushState('',document.title,location.pathname+location.search)}catch(e){location.hash=''}route()};
+$('#fs').onclick=()=>{const el=pl;try{(el.requestFullscreen||el.webkitRequestFullscreen).call(el).catch(()=>{})}catch(e){}};
+}
+</script>
+</body>
+</html>

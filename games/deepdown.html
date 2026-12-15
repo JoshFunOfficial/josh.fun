@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deepdown</title>
+<meta name="claude:search" content="Deepdown is a pixel-art incremental mining game. You click the boulder to break rocks for gold, hire miners, carts, drills and blasting crews that dig for you, and push through ten rock layers to the planet's core, then collapse the mine for relics. Similar to clicker and incremental games.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#160f0b;--pan:#261a13;--pan2:#33241a;--ln:#5c4433;--tx:#f3e3c3;--dim:#a8907a;--gold:#ffcc33;--ruby:#e5534b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:'Pixelify Sans',monospace;font-size:16px;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,420px);height:100vh}
+#shaft{position:relative;overflow:hidden;display:grid;place-items:center;background:#0b0705}
+#cv{image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer;touch-action:manipulation}
+#top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+.tag{background:rgba(22,15,11,.85);padding:6px 12px;box-shadow:0 -3px 0 0 var(--ln),0 3px 0 0 var(--ln),-3px 0 0 0 var(--ln),3px 0 0 0 var(--ln)}
+.tag b{font-size:22px;display:block;line-height:1.1}.tag span{font-size:13px;color:var(--dim)}
+#strip{position:absolute;left:12px;top:90px;bottom:16px;width:14px;display:flex;flex-direction:column;box-shadow:0 0 0 3px var(--ln)}
+#strip i{flex:1}#mk{position:absolute;left:-7px;width:28px;height:4px;background:#fff;box-shadow:0 0 0 2px #000}
+.pop{position:absolute;pointer-events:none;font-weight:700;color:var(--gold);text-shadow:2px 2px 0 #000;animation:up .9s steps(9) forwards;font-size:20px}
+.pop.c{color:#fff;font-size:16px}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+aside{background:var(--pan);border-left:4px solid var(--ln);overflow-y:auto;display:flex;flex-direction:column}
+.hd{padding:16px 16px 12px;background:var(--pan2);border-bottom:4px solid var(--ln);position:sticky;top:0;z-index:2}
+#gold{font-size:40px;font-weight:700;color:var(--gold);line-height:1;display:flex;align-items:center;gap:10px}
+#gold::before{content:'';width:20px;height:20px;background:var(--gold);box-shadow:inset -4px -4px 0 #c98a14,inset 4px 4px 0 #fff2a8}
+.sub{color:var(--dim);font-size:14px;margin-top:6px;display:flex;gap:14px;flex-wrap:wrap}
+.amt{display:flex;gap:6px;margin-top:10px}
+.amt button{flex:1;background:var(--pan);border:0;padding:8px 0;box-shadow:inset 0 0 0 3px var(--ln);min-height:40px}
+.amt button[aria-pressed=true]{background:var(--gold);color:#2a1a08;box-shadow:inset 0 0 0 3px #c98a14}
+h3{margin:0;padding:14px 16px 6px;font-size:15px;color:var(--dim);font-weight:600}
+.row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;width:calc(100% - 20px);margin:0 10px 8px;padding:8px;background:var(--pan2);border:0;text-align:left;box-shadow:inset 0 0 0 3px var(--ln)}
+.row:hover:not(:disabled){box-shadow:inset 0 0 0 3px var(--gold)}
+.row:disabled{opacity:.45;cursor:default}
+.row canvas{width:48px;height:48px;image-rendering:pixelated;background:#1b130e}
+.row b{font-size:17px;display:block}.row small{display:block;color:var(--dim);font-size:13px;line-height:1.3}
+.row .c{color:var(--gold);font-size:14px}
+.row .n{font-size:26px;font-weight:700;color:var(--tx);min-width:2ch;text-align:right}
+.row.lock b,.row.lock small{color:#6b5644}
+#ups{display:flex;flex-wrap:wrap;gap:8px;padding:0 10px 6px}
+.up{flex:1 1 170px;background:#3a2a12;border:0;padding:8px 10px;text-align:left;box-shadow:inset 0 0 0 3px #8a6a2a}
+.up:disabled{opacity:.45;cursor:default}
+.up b{display:block;font-size:15px}.up small{display:block;font-size:12px;color:var(--dim);line-height:1.3}.up i{font-style:normal;color:var(--gold);font-size:13px}
+#none{padding:0 16px 8px;color:#6b5644;font-size:14px;margin:0}
+.pr{margin:8px 10px 16px;padding:12px;background:#2a1420;box-shadow:inset 0 0 0 3px #7a3a55}
+.pr p{margin:0 0 10px;font-size:14px;color:#e8c8d8;line-height:1.4}
+.pr button{width:100%;background:var(--ruby);border:0;padding:10px;font-weight:700;box-shadow:inset 0 -4px 0 #9a2a24;min-height:44px}
+.pr button:disabled{background:#4a2a35;box-shadow:none;color:#a07a8a;cursor:default}
+#toast{position:fixed;left:50%;top:20px;transform:translateX(-50%);background:var(--pan2);padding:12px 18px;box-shadow:0 0 0 3px var(--gold);z-index:9;max-width:90vw;text-align:center}
+[hidden]{display:none!important}
+@media(max-width:760px){main{grid-template-columns:1fr;grid-template-rows:48vh minmax(0,1fr)}aside{border-left:0;border-top:4px solid var(--ln)}#gold{font-size:30px}.hd{padding:10px 12px}}
+</style>
+</head>
+<body>
+<main>
+<section id="shaft">
+ <canvas id="cv" width="160" height="180" aria-label="Mine shaft. Click the boulder to mine."></canvas>
+ <div id="top"><div class="tag"><span>Depth</span><b id="dep">0 m</b></div><div class="tag" style="text-align:right"><span id="lay">Topsoil</span><b id="hp">8 HP</b></div></div>
+ <div id="strip"></div>
+</section>
+<aside>
+ <div class="hd"><div id="gold">0</div><div class="sub"><span id="gps">0 gold/s</span><span id="clk">1 per click</span><span id="rel"></span></div>
+ <div class="amt" role="group" aria-label="Buy amount"><button data-a="1" aria-pressed="true">Buy 1</button><button data-a="10" aria-pressed="false">Buy 10</button><button data-a="max" aria-pressed="false">Max</button></div></div>
+ <h3>Tools</h3><div id="tools"></div>
+ <h3>Crew</h3><div id="crew"></div>
+ <h3>Upgrades</h3><div id="ups"></div><p id="none">New upgrades appear as your crew grows.</p>
+ <div class="pr"><p id="prt">Reach 40 m to collapse the mine. You start over with relics that boost all damage and gold by 15% each.</p><button id="pres" disabled>Collapse the mine</button></div>
+</aside>
+</main>
+<div id="toast" hidden></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),c=cv.getContext('2d');c.imageSmoothingEnabled=false;
+const LW=160,LH=180;
+const LAY=[
+ {n:'Topsoil',c:['#2e1d12','#3f2819','#553722','#6d4a2e'],ore:'#a8885a',hi:'#d8bf90'},
+ {n:'Red clay',c:['#3a1f15','#55291b','#743722','#94492c'],ore:'#e8a070',hi:'#ffd8b0'},
+ {n:'Granite',c:['#25252c','#363640','#4b4b57','#62626f'],ore:'#e07a3a',hi:'#ffbb80'},
+ {n:'Iron vein',c:['#241c1c','#362929','#4c3939','#634a4a'],ore:'#c0c4d4',hi:'#ffffff'},
+ {n:'Crystal cave',c:['#191229','#271c42','#36285a','#473675'],ore:'#c86bff',hi:'#f4d4ff'},
+ {n:'Obsidian',c:['#0b0f11','#141a1e','#1d262b','#283439'],ore:'#36e0c0',hi:'#d0fff4'},
+ {n:'Magma',c:['#260c08','#3e130e','#5e1b10','#842712'],ore:'#ff9a1f',hi:'#ffe066'},
+ {n:'Gold reef',c:['#28200f','#3f3118','#574422','#715b2d'],ore:'#ffd23f',hi:'#fff7b8'},
+ {n:'Fossil bed',c:['#332e24','#4a4334','#625a46','#7c725a'],ore:'#f4ecd8',hi:'#ffffff'},
+ {n:'The core',c:['#3a1600','#5e2800','#8c4000','#bd5c0c'],ore:'#fff2a8',hi:'#ffffff'}
+];
+const layer=d=>LAY[Math.min(9,Math.floor(d/10))];
+const GENS=[
+ {id:'miner',name:'Miner',desc:'Swings a pick all day',base:15,dps:1},
+ {id:'cart',name:'Ore cart',desc:'Hauls rubble out of the way',base:110,dps:7},
+ {id:'drill',name:'Steam drill',desc:'Chugs through solid stone',base:1200,dps:45},
+ {id:'tnt',name:'Blasting crew',desc:'Boom, every few seconds',base:13000,dps:260},
+ {id:'borer',name:'Tunnel borer',desc:'A machine the size of a house',base:150000,dps:1500},
+ {id:'mole',name:'Mole colony',desc:'They were down here first',base:1.7e6,dps:9000},
+ {id:'pump',name:'Magma pump',desc:'Melts rock into soup',base:2.2e7,dps:60000},
+ {id:'core',name:'Core siphon',desc:'Drinks straight from the planet',base:3.3e8,dps:420000}
+];
+const UPS=[
+ {id:'gloves',name:'Leather gloves',desc:'Clicks also deal 5% of crew damage',cost:500,req:()=>n('miner')>=5},
+ {id:'lamp',name:'Brighter lamps',desc:'Miners deal double damage',cost:1000,req:()=>n('miner')>=10,g:'miner',m:2},
+ {id:'rails',name:'Steel rails',desc:'Ore carts deal double damage',cost:8000,req:()=>n('cart')>=10,g:'cart',m:2},
+ {id:'scales',name:'Assay scales',desc:'+25% gold from every rock',cost:20000,req:()=>S.max>=15},
+ {id:'boiler',name:'Pressure boiler',desc:'Steam drills deal double damage',cost:90000,req:()=>n('drill')>=10,g:'drill',m:2},
+ {id:'lucky',name:'Lucky canary',desc:'1 in 10 rocks is a treasure rock worth 10x',cost:250000,req:()=>S.max>=25},
+ {id:'fuse',name:'Long fuses',desc:'Blasting crews deal double damage',cost:9e5,req:()=>n('tnt')>=10,g:'tnt',m:2},
+ {id:'knuck',name:'Diamond knuckles',desc:'Clicks deal another 10% of crew damage',cost:2e6,req:()=>S.max>=35},
+ {id:'sonar',name:'Ore sonar',desc:'+50% gold from every rock',cost:5e6,req:()=>S.max>=40},
+ {id:'teeth',name:'Tungsten teeth',desc:'Tunnel borers deal double damage',cost:1.2e7,req:()=>n('borer')>=10,g:'borer',m:2},
+ {id:'union',name:'Mole union',desc:'Mole colonies deal triple damage',cost:2e8,req:()=>n('mole')>=10,g:'mole',m:3},
+ {id:'shield',name:'Heat shields',desc:'Magma pumps deal double damage',cost:3e9,req:()=>n('pump')>=10,g:'pump',m:2},
+ {id:'foreman',name:'Foreman whistle',desc:'Every crew member deals +50% damage',cost:5e10,req:()=>S.max>=70}
+];
+let S={g:0,gens:{},ups:{},pick:0,depth:0,max:0,hp:0,relics:0,total:0,t:Date.now(),tre:false};
+const n=id=>S.gens[id]||0;
+try{const sv=JSON.parse(localStorage.getItem('dd-save'));if(sv)S=Object.assign(S,sv)}catch(e){}
+const MS=[10,25,50,100,200];
+const mult=()=>1+S.relics*.15;
+function genDps(G){const k=n(G.id);let m=Math.pow(2,MS.filter(x=>k>=x).length);for(const u of UPS)if(S.ups[u.id]&&u.g===G.id)m*=u.m;if(S.ups.foreman)m*=1.5;return k*G.dps*m*mult()}
+const dps=()=>GENS.reduce((a,G)=>a+genDps(G),0);
+const clickPct=()=>(S.ups.gloves?.05:0)+(S.ups.knuck?.1:0);
+const clickDmg=()=>(1+S.pick)*Math.pow(2,Math.floor(S.pick/10))*mult()+dps()*clickPct();
+const hpAt=d=>Math.floor(8*Math.pow(1.28,d)+d*4);
+const goldMult=()=>(S.ups.scales?1.25:1)*(S.ups.sonar?1.5:1)*mult();
+const reward=d=>(hpAt(d)*(.25+d*.01)+3)*goldMult();
+const gcost=(G,k)=>Math.round(G.base*Math.pow(1.15,n(G.id)+k));
+const pcost=()=>Math.floor(10*Math.pow(1.6,S.pick));
+const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
+function fmt(v){if(v<1000)return v<10&&v%1?v.toFixed(1):Math.floor(v)+'';let i=0;while(v>=1000&&i<SUF.length-1){v/=1000;i++}return(v<10?v.toFixed(2):v<100?v.toFixed(1):Math.floor(v))+SUF[i]}
+if(!S.hp)S.hp=hpAt(S.depth);
+
+/* audio */
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function snd(f,d,type,v,to){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+
+/* pixel helpers */
+const P=(x,y,w,h,col,q=c)=>{q.fillStyle=col;q.fillRect(x|0,y|0,w,h)};
+function line(q,x0,y0,x1,y1,col){x0|=0;y0|=0;x1|=0;y1|=0;const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;q.fillStyle=col;for(let i=0;i<200;i++){q.fillRect(x0,y0,1,1);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+function rnd(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function miner(q,x,y,f,flip){q.save();if(flip){q.translate(x*2+9,0);q.scale(-1,1)}
+ P(x+2,y-3,2,3,'#4a3020',q);P(x+5,y-3,2,3,'#4a3020',q);P(x+2,y-8,5,5,'#3d6fd1',q);P(x+2,y-4,5,1,'#2a1a10',q);P(x+3,y-11,3,3,'#f1c27d',q);P(x+5,y-10,1,1,'#222',q);P(x+2,y-13,5,2,'#ffcc33',q);P(x+6,y-12,1,1,'#fff6b0',q);
+ if(f){line(q,x+6,y-7,x+10,y-5,'#8a5a2a');P(x+10,y-9,1,5,'#c8c8d0',q)}else{line(q,x+6,y-7,x+9,y-13,'#8a5a2a');P(x+7,y-14,5,1,'#c8c8d0',q)}
+ q.restore()}
+function cart(q,x,y,ore){P(x,y-7,12,5,'#6b4a2e',q);P(x,y-7,12,1,'#8a6440',q);P(x+1,y-9,3,2,ore,q);P(x+5,y-10,3,3,ore,q);P(x+8,y-9,3,2,ore,q);P(x+1,y-2,3,2,'#222',q);P(x+8,y-2,3,2,'#222',q)}
+function drill(q,x,y,t){P(x,y-10,11,8,'#7a7a86',q);P(x,y-7,11,2,'#c23a2a',q);P(x+2,y-14,3,4,'#55555f',q);P(x+1,y-2,3,2,'#222',q);P(x+7,y-2,3,2,'#222',q);for(let i=0;i<5;i++)P(x+11+i,y-9+i/2.5,1,7-i*1.4|0,(i+t)%2?'#d8d8e0':'#9a9aa6',q);if(t%4<2)P(x+2,y-17,3,2,'#ddd',q)}
+function tnt(q,x,y,lit){P(x,y-8,2,8,'#d43c2c',q);P(x+3,y-9,2,9,'#e5534b',q);P(x+6,y-8,2,8,'#d43c2c',q);P(x,y-5,8,1,'#5a2a10',q);line(q,x+4,y-9,x+6,y-12,'#888');if(lit)P(x+6,y-13,2,2,'#ffe066',q)}
+function borer(q,x,y,t){P(x,y-16,12,14,'#5a5a3a',q);P(x+12,y-18,3,18,'#7a7a4e',q);for(let i=0;i<6;i++){const a=t*.3+i;P(x+15+Math.cos(a)*2,y-9+Math.sin(a)*6,2,2,'#d8d8c0',q)}P(x+2,y-13,4,3,'#ffcc33',q)}
+function mole(q,x,y){P(x,y-1,10,2,'#1a110a',q);P(x+2,y-6,6,5,'#6a4a3a',q);P(x+3,y-7,4,1,'#6a4a3a',q);P(x+7,y-4,2,1,'#f0a0b0',q);P(x+6,y-5,1,1,'#000',q);P(x+1,y-3,2,2,'#f0c0b0',q)}
+function pump(q,x,y,t){P(x+3,y-16,4,16,'#6a6a72',q);P(x,y-18,10,3,'#8a8a92',q);P(x+4,y-14+(t%6),2,2,'#ff9a1f',q);P(x+1,y-4,8,4,'#4a4a52',q)}
+function siphon(q,x,y,t){const r=4+Math.sin(t*.4);P(x+5-r,y-8-r,r*2,r*2,'#fff2a8',q);P(x+3,y-10,4,4,'#ffffff',q);P(x,y-8,1,1,'#ffcc33',q);P(x+10,y-8,1,1,'#ffcc33',q)}
+const ICON={miner:q=>miner(q,1,15,0),cart:q=>cart(q,0,13,'#ffcc33'),drill:q=>drill(q,0,15,1),tnt:q=>tnt(q,4,14,1),borer:q=>borer(q,0,16,0),mole:q=>mole(q,3,13),pump:q=>pump(q,3,16,2),core:q=>siphon(q,3,13,0),pick:q=>{line(q,3,13,11,5,'#8a5a2a');line(q,6,2,14,10,'#c8c8d0');P(9,3,4,4,'#c8c8d0',q)}};
+
+/* scene textures */
+let wallTex=null,rock=null,rockSeed=-1,cracks=[];
+function mkWall(L){const t=document.createElement('canvas');t.width=LW;t.height=LH;const q=t.getContext('2d'),r=rnd(Math.floor(S.depth/10)*99+5);
+ P(0,0,LW,LH,L.c[1],q);
+ for(let i=0;i<260;i++){const x=r()*LW|0,y=r()*LH|0,w=2+r()*6|0,h=1+r()*3|0;P(x,y,w,h,L.c[r()*4|0],q);P(x,y,w,1,L.c[3],q)}
+ for(let i=0;i<40;i++)P(r()*LW,r()*LH,1+(r()*2|0),1,L.ore,q);
+ P(0,150,LW,30,L.c[2],q);for(let x=0;x<LW;x+=8)P(x+(r()*3|0),151+(r()*4|0),4,1,L.c[3],q);P(0,150,LW,1,L.c[0],q);
+ P(0,166,LW,2,'#6a6a72',q);for(let x=2;x<LW;x+=7)P(x,165,3,5,'#4a3020',q);P(0,163,LW,1,'#8a8a92',q);
+ P(0,0,LW,14,L.c[0],q);for(let x=0;x<LW;x+=5)P(x,14,3,1+(r()*4|0),L.c[0],q);
+ return t}
+function mkRock(d){
+ const t=document.createElement('canvas');t.width=66;t.height=58;const q=t.getContext('2d'),r=rnd(d*7919+13),L=layer(d);
+ const mask=[];const ph=[r()*6,r()*6,r()*6];
+ for(let y=0;y<58;y++){mask[y]=[];for(let x=0;x<66;x++){const dx=(x-33)/31,dy=(y-30)/27,a=Math.atan2(dy,dx),rad=1+.08*Math.sin(a*3+ph[0])+.06*Math.sin(a*5+ph[1])+.04*Math.sin(a*7+ph[2]);mask[y][x]=dx*dx+dy*dy<rad*rad*(y>50?.9:1)&&y<56}}
+ for(let y=0;y<58;y++)for(let x=0;x<66;x++){if(!mask[y][x])continue;const edge=!mask[y-1]?.[x]||!mask[y+1]?.[x]||!mask[y][x-1]||!mask[y][x+1];
+  const l=(-(x-33)*.6-(y-30))/40+r()*.35;let col=l>.5?L.c[3]:l>.05?L.c[2]:l>-.4?L.c[1]:L.c[0];if(edge)col='#0b0705';P(x,y,1,1,col,q)}
+ const ores=S.tre?14:6+r()*5|0;
+ for(let i=0;i<ores;i++){let x,y,k=0;do{x=8+r()*50|0;y=8+r()*42|0;k++}while(!(mask[y][x]&&mask[y+3]?.[x+3])&&k<30);const s=2+(r()*2|0);P(x,y,s+1,s,S.tre?'#ffd23f':L.ore,q);P(x,y,1,1,S.tre?'#fff':L.hi,q);P(x+s,y+s-1,1,1,'#0b0705',q)}
+ cracks=[];for(let i=0;i<7;i++){let x=33+(r()-.5)*10,y=28+(r()-.5)*8;const a=r()*6.28,pts=[[x,y]];for(let j=0;j<5;j++){x+=Math.cos(a+(r()-.5))*5;y+=Math.sin(a+(r()-.5))*4;pts.push([x,y])}cracks.push(pts)}
+ rockSeed=d;return t}
+
+/* state for scene */
+let chips=[],fall=0,shake=0,blast=0,tick=0,wallFor=-1;
+const RX=47,RY=92;
+function hit(dmg,fromClick,cx,cy){
+ if(dmg<=0)return;S.hp-=dmg;
+ if(fromClick){shake=2;const L=layer(S.depth);for(let i=0;i<4;i++)chips.push({x:RX+33+(Math.random()-.5)*30,y:RY+20+Math.random()*20,vx:(Math.random()-.5)*2.5,vy:-Math.random()*2.5-1,c:L.c[2+(Math.random()*2|0)],l:60});snd(180+Math.random()*60,.06,'square',.05,90)}
+ let br=0,gain=0;
+ while(S.hp<=0&&br<5000){const rw=reward(S.depth)*(S.tre?10:1);gain+=rw;S.g+=rw;S.total+=rw;S.depth++;S.max=Math.max(S.max,S.depth);S.tre=!!S.ups.lucky&&Math.random()<.1;S.hp+=hpAt(S.depth);br++}
+ if(br){if(S.hp>hpAt(S.depth))S.hp=hpAt(S.depth);breakFx(gain,br);}
+}
+function breakFx(gain,br){
+ fall=1;shake=4;const L=layer(S.depth-1);
+ for(let i=0;i<26;i++)chips.push({x:RX+33+(Math.random()-.5)*50,y:RY+28+(Math.random()-.5)*40,vx:(Math.random()-.5)*4,vy:-Math.random()*3-1,c:i%4?L.c[2+(i%2)]:L.ore,l:90});
+ pop('+'+fmt(gain),.5,.4,false);snd(120,.25,'sawtooth',.08,50);setTimeout(()=>snd(660,.1,'square',.05,990),60);
+}
+function pop(txt,fx,fy,isC){const el=document.createElement('div');el.className='pop'+(isC?' c':'');el.textContent=txt;const b=cv.getBoundingClientRect(),sb=$('#shaft').getBoundingClientRect();el.style.left=(b.left-sb.left+b.width*fx-20+(Math.random()-.5)*30)+'px';el.style.top=(b.top-sb.top+b.height*fy)+'px';$('#shaft').appendChild(el);setTimeout(()=>el.remove(),950)}
+cv.addEventListener('pointerdown',e=>{
+ audio();const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*LW,y=(e.clientY-b.top)/b.height*LH;
+ if(x>RX-12&&x<RX+78&&y>RY-20&&y<RY+64){const d=clickDmg();hit(d,true);pop(fmt(d),(x)/LW,(y-10)/LH,true)}
+});
+cv.tabIndex=0;cv.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();audio();const d=clickDmg();hit(d,true);pop(fmt(d),.5,.45,true)}});
+
+function scene(t){
+ const L=layer(S.depth),li=Math.floor(S.depth/10);
+ if(wallFor!==li){wallTex=mkWall(L);wallFor=li}
+ if(rockSeed!==S.depth)rock=mkRock(S.depth);
+ c.save();if(shake>0)c.translate((Math.random()-.5)*shake|0,(Math.random()-.5)*shake|0);
+ c.drawImage(wallTex,0,0);
+ if(n('borer'))borer(c,4,148,t);
+ if(n('pump'))pump(c,134,148,t);
+ // rope + lamp
+ line(c,80,0,80,30,'#8a6a40');P(76,30,9,3,'#3a3a40');P(77,33,7,5,'#ffe9a0');P(78,34,5,3,'#ffffff');P(76,38,9,1,'#3a3a40');
+ // rock
+ const off=fall>0?-Math.round(fall*fall*60):0;
+ c.drawImage(rock,RX+(shake>1?(Math.random()-.5)*2|0:0),RY+off);
+ const dmg=1-S.hp/hpAt(S.depth),nc=Math.floor(dmg*cracks.length*1.2);
+ for(let i=0;i<Math.min(nc,cracks.length);i++){const pts=cracks[i],seg=Math.min(5,Math.ceil((dmg*1.2*cracks.length-i)*3));for(let j=0;j<seg&&j<pts.length-1;j++)line(c,RX+pts[j][0],RY+off+pts[j][1],RX+pts[j+1][0],RY+off+pts[j+1][1],'#0b0705')}
+ if(S.tre&&t%20<10){P(RX+30,RY-6+off,2,2,'#fff');P(RX+20,RY+4+off,1,1,'#fff')}
+ // tnt
+ if(n('tnt')){tnt(c,RX+40,RY+56,t%8<4);if(blast>0){c.globalAlpha=blast;P(RX+20,RY+20,30,30,'#fff2a8');P(RX+10,RY+30,50,10,'#ffcc33');c.globalAlpha=1}}
+ // crew
+ const mn=Math.min(6,n('miner'));const mpos=[[34,148,0],[20,148,0],[116,148,1],[130,148,1],[6,148,0],[144,148,1]];
+ for(let i=0;i<mn;i++){const m=mpos[i];miner(c,m[0],m[1],((t>>3)+i)%2,m[2])}
+ if(n('cart')){const cx=((t*.6)%220)-30;cart(c,cx|0,166,L.ore)}
+ if(n('drill'))drill(c,RX-14,149,t>>1);
+ if(n('mole')){for(let i=0;i<Math.min(3,n('mole'));i++){const ph=(t*.05+i*2.1)%6;if(ph<3)mole(c,[20,64,128][i],160+Math.max(0,ph<.5?(.5-ph)*12:ph>2.5?(ph-2.5)*12:0)|0)}}
+ if(n('core'))siphon(c,74,74,t);
+ for(const p of chips)P(p.x,p.y,1+(p.l>70?1:0),1,p.c);
+ // light: darkness vignette with dithering
+ c.drawImage(dark,0,0);
+ c.restore();
+}
+const dark=document.createElement('canvas');dark.width=LW;dark.height=LH;{const q=dark.getContext('2d'),B=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];q.fillStyle='#000';for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const d=Math.hypot(x-80,(y-95)*1.15)/100;const v=Math.max(0,Math.min(.85,(d-.72)*2.4));if(v*16>B[y%4][x%4]+.5)q.fillRect(x,y,1,1)}}
+
+/* shop UI */
+let amt='1';
+document.querySelectorAll('.amt button').forEach(b=>b.onclick=()=>{amt=b.dataset.a;document.querySelectorAll('.amt button').forEach(x=>x.setAttribute('aria-pressed',x===b));ui(true)});
+function icon(k){const t=document.createElement('canvas');t.width=t.height=18;const q=t.getContext('2d');ICON[k](q);return t}
+function howMany(G){if(amt==='max'){const c0=gcost(G,0);if(S.g<c0)return 1;return Math.max(1,Math.floor(Math.log(S.g*.15/c0+1)/Math.log(1.15)))}return+amt}
+const totalCost=(G,k)=>Math.round(gcost(G,0)*(Math.pow(1.15,k)-1)/.15);
+function build(){
+ $('#tools').innerHTML='';const pr=document.createElement('button');pr.className='row';pr.id='pk';pr.append(icon('pick'));pr.insertAdjacentHTML('beforeend','<div><b>Sharpen pickaxe</b><small id="pkd"></small><span class="c" id="pkc"></span></div><span class="n" id="pkn"></span>');pr.onclick=()=>{const k=pcost();if(S.g>=k){S.g-=k;S.pick++;snd(880,.08,'square',.05);ui(true)}};$('#tools').append(pr);
+ $('#crew').innerHTML='';
+ GENS.forEach((G,i)=>{const b=document.createElement('button');b.className='row';b.id='g-'+G.id;b.append(icon(G.id));b.insertAdjacentHTML('beforeend',`<div><b>${G.name}</b><small id="d-${G.id}"></small><span class="c" id="c-${G.id}"></span></div><span class="n" id="n-${G.id}"></span>`);
+  b.onclick=()=>{const k=howMany(G),tc=totalCost(G,k);if(S.g>=tc){S.g-=tc;S.gens[G.id]=n(G.id)+k;snd(520,.08,'square',.05,780);ui(true)}};$('#crew').append(b)});
+}
+let upSig='';
+function ui(force){
+ $('#gold').textContent=fmt(S.g);
+ const d=dps(),rpr=reward(S.depth)/hpAt(S.depth);
+ $('#gps').textContent=fmt(d*rpr)+' gold/s';$('#clk').textContent=fmt(clickDmg())+' per click';$('#rel').textContent=S.relics?S.relics+' relics':'';
+ $('#dep').textContent=S.depth+' m';$('#lay').textContent=layer(S.depth).n+(S.tre?', treasure rock':'');$('#hp').textContent=fmt(Math.max(0,S.hp))+' HP';
+ $('#mk').style.top=Math.min(100,S.depth)+'%';
+ const pk=pcost();$('#pk').disabled=S.g<pk;$('#pkd').textContent=`Clicks deal ${fmt((1+S.pick+1)*Math.pow(2,Math.floor((S.pick+1)/10))*mult())} base damage`;$('#pkc').textContent=fmt(pk)+' gold';$('#pkn').textContent=S.pick;
+ let shown=0;
+ GENS.forEach((G,i)=>{const k=howMany(G),tc=totalCost(G,k),own=n(G.id),vis=i===0||n(GENS[i-1].id)>0||own>0,b=$('#g-'+G.id);
+  b.hidden=!vis&&shown>0;if(!vis)shown++;
+  b.classList.toggle('lock',!vis);b.disabled=!vis||S.g<tc;
+  const nx=MS.find(x=>own<x);
+  $('#d-'+G.id).textContent=vis?`${G.desc}. ${fmt(genDps(G)/(own||1)||G.dps*mult())} dmg/s each${nx?`, x2 at ${nx}`:''}`:'Buy the crew above to reveal';
+  $('#c-'+G.id).textContent=vis?(k>1?`${k} for `:'')+fmt(tc)+' gold':'';$('#n-'+G.id).textContent=own||'';
+  b.querySelector('b').textContent=vis?G.name:'???';
+ });
+ const av=UPS.filter(u=>!S.ups[u.id]&&u.req()),sig=av.map(u=>u.id).join();
+ if(sig!==upSig||force){upSig=sig;$('#ups').innerHTML=av.map(u=>`<button class="up" data-u="${u.id}"><b>${u.name}</b><small>${u.desc}</small><i>${fmt(u.cost)} gold</i></button>`).join('');$('#none').hidden=av.length>0}
+ document.querySelectorAll('.up').forEach(b=>{const u=UPS.find(x=>x.id===b.dataset.u);b.disabled=S.g<u.cost});
+ const gainR=Math.max(0,Math.floor((S.max-30)/5));
+ $('#pres').disabled=S.max<40;$('#pres').textContent=S.max<40?'Collapse the mine':`Collapse for ${gainR} relic${gainR===1?'':'s'}`;
+ $('#prt').textContent=S.max<40?`Reach 40 m to collapse the mine (deepest so far: ${S.max} m). You start over with relics that boost all damage and gold by 15% each.`:`You start over at the surface and keep your relics. Each one adds 15% to all damage and gold. Deepest: ${S.max} m.`;
+}
+$('#ups').addEventListener('click',e=>{const b=e.target.closest('.up');if(!b)return;const u=UPS.find(x=>x.id===b.dataset.u);if(S.g>=u.cost){S.g-=u.cost;S.ups[u.id]=1;snd(990,.15,'square',.06,1320);ui(true)}});
+let armed=0;
+$('#pres').onclick=()=>{if(S.max<40)return;if(!armed){armed=1;$('#pres').textContent='Tap again to collapse';setTimeout(()=>armed=0,3000);return}
+ const gain=Math.max(0,Math.floor((S.max-30)/5));S={g:0,gens:{},ups:{},pick:0,depth:0,max:0,hp:hpAt(0),relics:S.relics+gain,total:S.total,t:Date.now(),tre:false};armed=0;save();toast(`The mine caved in. You dug out ${gain} relic${gain===1?'':'s'}.`);ui(true)};
+$('#strip').innerHTML=LAY.map(l=>`<i style="background:${l.c[2]}"></i>`).join('')+'<b id="mk"></b>';
+function toast(t){$('#toast').textContent=t;$('#toast').hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>$('#toast').hidden=true,5000)}
+function save(){S.t=Date.now();try{localStorage.setItem('dd-save',JSON.stringify(S))}catch(e){}}
+// offline progress
+{const away=Math.min(7200,(Date.now()-(S.t||Date.now()))/1000);if(away>30&&dps()>0){const g0=S.g,d0=S.depth;hit(dps()*away*.5,false);toast(`While you were away your crew dug ${S.depth-d0} m and found ${fmt(S.g-g0)} gold.`);fall=0}}
+build();ui(true);
+let last=performance.now(),acc=0,uacc=0,sacc=0,tn=0,bt=0;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.25,(now-last)/1000);last=now;
+ hit(dps()*dt,false);
+ if(n('tnt')){bt+=dt;if(bt>3){bt=0;blast=1;hit(dps()*.2*0,false)}}
+ blast=Math.max(0,blast-dt*3);fall=Math.max(0,fall-dt*4);shake=Math.max(0,shake-dt*12);
+ for(const p of chips){p.x+=p.vx;p.y+=p.vy;p.vy+=.25;if(p.y>149){p.y=149;p.vy*=-.3;p.vx*=.6}p.l--}chips=chips.filter(p=>p.l>0);
+ acc+=dt;while(acc>1/30){acc-=1/30;tn++}
+ scene(tn);
+ uacc+=dt;if(uacc>.2){uacc=0;ui()}
+ sacc+=dt;if(sacc>5){sacc=0;save()}
+}
+function sizeCanvas(){const b=$('#shaft').getBoundingClientRect();const s=Math.max(1,Math.min((b.width-40)/LW,(b.height-20)/LH));cv.style.width=LW*s+'px';cv.style.height=LH*s+'px'}
+addEventListener('resize',sizeCanvas);sizeCanvas();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});addEventListener('pagehide',save);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
